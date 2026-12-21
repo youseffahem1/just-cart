@@ -6,21 +6,14 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion'
-import {
-  Check,
-  Minus,
-  Plus,
-  ShieldCheck,
-  Star,
-  Truck,
-  X,
-} from 'lucide-react'
-import { CATEGORY_MAP } from '../data/catalog'
-import { Product, ProductColor } from '../types/store'
+import { Check, Minus, Plus, ShieldCheck, Star, Truck, X } from 'lucide-react'
+import { getCategoryMeta } from '../data/catalog'
+import { CategoryMeta, Product, ProductColor } from '../types/store'
 import { formatPrice } from '../utils/format'
 
 interface ProductModalProps {
   product: Product | null
+  categories: CategoryMeta[]
   onClose: () => void
   onAddToCart: (
     product: Product,
@@ -30,7 +23,12 @@ interface ProductModalProps {
   ) => void
 }
 
-export function ProductModal({ product, onClose, onAddToCart }: ProductModalProps) {
+export function ProductModal({
+  product,
+  categories,
+  onClose,
+  onAddToCart,
+}: ProductModalProps) {
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null)
   const [quantity, setQuantity] = useState(1)
   const imgRef = useRef<HTMLImageElement | null>(null)
@@ -58,16 +56,17 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
     return () => window.removeEventListener('keydown', handleKey)
   }, [product, onClose])
 
+  const catMeta = product ? getCategoryMeta(categories, product.category) : null
+
   return (
     <AnimatePresence>
-      {product && (
+      {product && catMeta && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label={product.name}
         >
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -77,7 +76,6 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
             className="absolute inset-0 bg-[#0E0F13]/45 backdrop-blur-md"
           />
 
-          {/* Modal Sheet */}
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -85,7 +83,6 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className="relative z-10 grid max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[30px] border border-white/60 bg-white shadow-[0_40px_100px_-20px_rgba(14,15,19,0.4)] md:grid-cols-12 md:overflow-hidden"
           >
-            {/* Close Button */}
             <button
               onClick={onClose}
               className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#0E0F13] shadow-sm backdrop-blur-md transition-colors hover:bg-[#0E0F13] hover:text-white"
@@ -94,7 +91,6 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
               <X className="h-4 w-4" />
             </button>
 
-            {/* Left Interactive Studio Stage */}
             <div
               onMouseMove={(e) => {
                 const r = e.currentTarget.getBoundingClientRect()
@@ -108,13 +104,14 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
               style={{ perspective: 1000 }}
               className="relative flex min-h-[280px] flex-col justify-between bg-[#F4F4F1] p-6 md:col-span-6 md:min-h-[480px]"
             >
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-mono-num text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13] shadow-sm">
                   <span
                     className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: CATEGORY_MAP[product.category].accentHex }}
+                    style={{ backgroundColor: catMeta.accentHex }}
                   />
-                  {CATEGORY_MAP[product.category].label}
+                  {catMeta.label}
+                  {product.subcategory ? ` / ${product.subcategory}` : ''}
                 </span>
                 {product.badge && (
                   <span className="rounded-full bg-[#0E0F13] px-2.5 py-1 font-mono-num text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
@@ -140,7 +137,6 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
               </p>
             </div>
 
-            {/* Right Product Details */}
             <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-6 md:max-h-[90vh] md:overflow-y-auto">
               <div>
                 <div className="flex items-center gap-2 text-[11px]">
@@ -167,7 +163,6 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                   {product.description}
                 </p>
 
-                {/* Color / Finish Picker */}
                 {product.colors.length > 0 && (
                   <div className="mt-6">
                     <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13]/48">
@@ -196,11 +191,9 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                               {isSelected && (
                                 <Check
                                   className={`h-2.5 w-2.5 ${
-                                    color.hex.toLowerCase() === '#eceae4' ||
-                                    color.hex.toLowerCase() === '#d3d5d2' ||
-                                    color.hex.toLowerCase() === '#d6ccbe' ||
-                                    color.hex.toLowerCase() === '#c8ccd0' ||
-                                    color.hex.toLowerCase() === '#c2c5c9'
+                                    ['#eceae4', '#d3d5d2', '#d6ccbe', '#c8ccd0', '#c2c5c9', '#cfc6b8'].includes(
+                                      color.hex.toLowerCase(),
+                                    )
                                       ? 'text-[#0E0F13]'
                                       : 'text-white'
                                   }`}
@@ -215,7 +208,6 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                   </div>
                 )}
 
-                {/* Specs Grid */}
                 {product.specs.length > 0 && (
                   <div className="mt-6">
                     <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13]/48">
@@ -234,16 +226,15 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                   </div>
                 )}
 
-                {/* Delivery Promise */}
                 <div className="mt-6 rounded-2xl border border-[#0E0F13]/[0.07] bg-[#F7F7F5]/80 p-3.5">
                   <div className="flex items-start gap-2.5">
                     <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#0E0F13]/75" />
                     <div>
                       <p className="text-[12.5px] font-semibold text-[#0E0F13]">
-                        {CATEGORY_MAP[product.category].deliveryPromise}
+                        {catMeta.deliveryPromise}
                       </p>
                       <p className="mt-0.5 text-[12px] text-[#0E0F13]/58">
-                        {CATEGORY_MAP[product.category].deliveryDetail}
+                        {catMeta.deliveryDetail}
                       </p>
                     </div>
                   </div>
@@ -256,7 +247,6 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                 </div>
               </div>
 
-              {/* Quantity & Magnetic CTA */}
               <div className="mt-7 flex items-center gap-3">
                 <div className="flex h-12 items-center rounded-full border border-[#0E0F13]/12 bg-[#F7F7F5] px-1">
                   <button

@@ -1,18 +1,24 @@
-import { ShoppingBag, Plus } from 'lucide-react'
-import { CATEGORIES } from '../data/catalog'
-import { CategoryId } from '../types/store'
+import { Plus, ShoppingBag } from 'lucide-react'
+import { CategoryMeta } from '../types/store'
 
 interface FooterProps {
-  onSelectCategory: (id: CategoryId, scrollToCatalog?: boolean) => void
+  categories: CategoryMeta[]
+  onSelectCategory: (id: string, scrollToCatalog?: boolean) => void
   onOpenUpload: () => void
+  onOpenCreateCategory: () => void
 }
 
-export function Footer({ onSelectCategory, onOpenUpload }: FooterProps) {
+export function Footer({
+  categories,
+  onSelectCategory,
+  onOpenUpload,
+  onOpenCreateCategory,
+}: FooterProps) {
   return (
     <footer className="mt-20 border-t border-[#0E0F13]/[0.08] bg-white/60 pb-28 pt-14 backdrop-blur-sm">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-5">
+          <div className="md:col-span-4">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E0F13] text-white">
                 <ShoppingBag className="h-4 w-4" />
@@ -22,28 +28,36 @@ export function Footer({ onSelectCategory, onOpenUpload }: FooterProps) {
               </span>
             </div>
             <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-[#0E0F13]/58">
-              A modern multi-category showroom built for seamless discovery and instant
-              seller uploads — from titanium accessories to flagship electric vehicles.
+              A multi-category showroom built for effortless discovery, live seller
+              uploads, and unlimited custom categories.
             </p>
-            <button
-              onClick={onOpenUpload}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#0E0F13] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1E2027]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Upload Goods</span>
-            </button>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                onClick={onOpenUpload}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0E0F13] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1E2027]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Upload Goods</span>
+              </button>
+              <button
+                onClick={onOpenCreateCategory}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] transition-colors hover:bg-[#F4F4F1]"
+              >
+                <span>+ Category</span>
+              </button>
+            </div>
           </div>
 
-          <div className="md:col-span-4">
+          <div className="md:col-span-5">
             <p className="font-mono-num text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#0E0F13]/45">
-              Product Worlds
+              Categories ({categories.length})
             </p>
-            <ul className="mt-3.5 space-y-2.5">
-              {CATEGORIES.filter((c) => c.id !== 'all').map((cat) => (
+            <ul className="mt-3.5 grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-3">
+              {categories.map((cat) => (
                 <li key={cat.id}>
                   <button
                     onClick={() => onSelectCategory(cat.id, true)}
-                    className="text-[13.5px] font-medium text-[#0E0F13]/68 transition-colors hover:text-[#0E0F13]"
+                    className="text-left text-[13.5px] font-medium text-[#0E0F13]/68 transition-colors hover:text-[#0E0F13]"
                   >
                     {cat.label}
                   </button>
@@ -57,9 +71,9 @@ export function Footer({ onSelectCategory, onOpenUpload }: FooterProps) {
               Experience
             </p>
             <ul className="mt-3.5 space-y-2.5 text-[13.5px] text-[#0E0F13]/65">
-              <li>Live Upload Studio</li>
-              <li>Side-by-Side Compare</li>
-              <li>Dynamic Island Cart</li>
+              <li>Category Worlds Explorer</li>
+              <li>Custom Category Builder</li>
+              <li>Dynamic Sub-categories</li>
               <li>Promo Code: JUST10</li>
             </ul>
           </div>
@@ -68,7 +82,7 @@ export function Footer({ onSelectCategory, onOpenUpload }: FooterProps) {
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#0E0F13]/[0.06] pt-6 text-[12px] text-[#0E0F13]/45">
           <p>&copy; {new Date().getFullYear()} Just Cart Showroom. Crafted for effortless shopping.</p>
           <p className="font-mono-num uppercase tracking-[0.12em]">
-            Phones • Cars • Laptops • Televisions
+            Phones • Cars • Watches • TVs • More
           </p>
         </div>
       </div>

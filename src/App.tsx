@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { CheckCircle2, PackageSearch, Plus } from 'lucide-react'
-import { CATEGORY_MAP, INITIAL_PRODUCTS } from './data/catalog'
+import { getCategoryMeta, INITIAL_CATEGORIES, INITIAL_PRODUCTS } from './data/catalog'
 import {
   CartItem,
-  CategoryId,
+  CategoryMeta,
   FlyingItem,
   Product,
   ProductColor,
@@ -12,25 +12,58 @@ import {
 } from './types/store'
 import { Navbar } from './components/Navbar'
 import { HeroSpotlight } from './components/HeroSpotlight'
+import { CategoryWorlds } from './components/CategoryWorlds'
 import { FilterBar } from './components/FilterBar'
 import { ProductCard } from './components/ProductCard'
 import { FlyingItemOverlay } from './components/FlyingItemOverlay'
 import { FloatingCartDock } from './components/FloatingCartDock'
 import { ProductModal } from './components/ProductModal'
-import { UploadStudioModal } from './components/UploadStudioModal'
+import { StudioTab, UploadStudioModal } from './components/UploadStudioModal'
 import { CartDrawer } from './components/CartDrawer'
 import { CompareDrawer } from './components/CompareDrawer'
 import { Footer } from './components/Footer'
 
-const PRODUCTS_STORAGE_KEY = 'just_cart_products_v1'
+const CATEGORIES_STORAGE_KEY = 'just_cart_categories_v1'
+const PRODUCTS_STORAGE_KEY = 'just_cart_products_v2'
+const LEGACY_PRODUCTS_KEY = 'just_cart_products_v1'
 const CART_STORAGE_KEY = 'just_cart_bag_v1'
+
+function loadCategories(): CategoryMeta[] {
+  try {
+    const raw = localStorage.getItem(CATEGORIES_STORAGE_KEY)
+    if (!raw) return INITIAL_CATEGORIES
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed as CategoryMeta[]
+  } catch {
+    // ignore storage errors
+  }
+  return INITIAL_CATEGORIES
+}
 
 function loadProducts(): Product[] {
   try {
-    const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY)
-    if (!raw) return INITIAL_PRODUCTS
-    const parsed = JSON.parse(raw)
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed as Product[]
+    const rawV2 = localStorage.getItem(PRODUCTS_STORAGE_KEY)
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed as Product[]
+    }
+    // Migrate any user-uploaded items from v1 safely
+    const rawV1 = localStorage.getItem(LEGACY_PRODUCTS_KEY)
+    if (rawV1) {
+      const parsed = JSON.parse(rawV1)
+      if (Array.isArray(parsed)) {
+        const uploaded = (parsed as Product[])
+          .filter((p) => p.isUserUploaded)
+          .map((p) => ({
+            ...p,
+            category:
+              p.category === 'phones-accessories' ? 'phones' : p.category,
+          }))
+        if (uploaded.length > 0) {
+          return [...uploaded, ...INITIAL_PRODUCTS]
+        }
+      }
+    }
   } catch {
     // ignore storage errors
   }
@@ -55,14 +88,17 @@ interface ToastMessage {
 }
 
 export default function App() {
+  const [categories, setCategories] = useState<CategoryMeta[]>(loadCategories)
   const [products, setProducts] = useState<Product[]>(loadProducts)
   const [cart, setCart] = useState<CartItem[]>(loadCart)
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('all')
+  const [activeCategory, setActiveCategory] = useState<string>('all')
+  const [activeSubcategory, setActiveSubcategory] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('featured')
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [isUploadOpen, setIsUploadOpen] = useState(false)
+  const [uploadInitialTab, setUploadInitialTab] = useState<StudioTab>('upload')
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isCompareOpen, setIsCompareOpen] = useState(false)
   const [compareIds, setCompareIds] = useState<string[]>([])
@@ -75,21 +111,27 @@ export default function App() {
   const dockRef = useRef<HTMLDivElement | null>(null)
   const toastTimerRef = useRef<number | null>(null)
 
-  // Persist catalog
+  useEffect(() => {
+    try {
+      localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories))
+    } catch {
+      // ignore
+    }
+  }, [categories])
+
   useEffect(() => {
     try {
       localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products))
     } catch {
-      // ignore quota errors gracefully
+      // ignore
     }
   }, [products])
 
-  // Persist cart
   useEffect(() => {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
     } catch {
-      // ignore quota errors gracefully
+      // ignore
     }
   }, [cart])
 
@@ -103,9 +145,15 @@ export default function App() {
     catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
+  const openStudio = useCallback((tab: StudioTab = 'upload') => {
+    setUploadInitialTab(tab)
+    setIsUploadOpen(true)
+  }, [])
+
   const handleSelectCategory = useCallback(
-    (id: CategoryId, shouldScroll = false) => {
+    (id: string, shouldScroll = false) => {
       setActiveCategory(id)
+      setActiveSubcategory('all')
       if (shouldScroll) {
         window.setTimeout(scrollToCatalog, 40)
       }
@@ -219,6 +267,7 @@ export default function App() {
     (newProduct: Product) => {
       setProducts((prev) => [newProduct, ...prev])
       setActiveCategory('all')
+      setActiveSubcategory('all')
       setSortBy('newest')
       showToast(`Published "${newProduct.name}" to storefront`)
       window.setTimeout(scrollToCatalog, 160)
@@ -237,51 +286,102 @@ export default function App() {
   )
 
   const handleResetCatalog = useCallback(() => {
+    setCategories(INITIAL_CATEGORIES)
     setProducts(INITIAL_PRODUCTS)
-    showToast('Demo catalog restored')
+    setActiveCategory('all')
+    setActiveSubcategory('all')
+    showToast('Demo categories & catalog restored')
   }, [showToast])
 
-  // Computed counts per category
+  const handleCreateCategory = useCallback(
+    (newCat: CategoryMeta) => {
+      setCategories((prev) => [...prev, newCat])
+      showToast(`Created "${newCat.label}" category`)
+    },
+    [showToast],
+  )
+
+  const handleAddSubcategory = useCallback(
+    (categoryId: string, subName: string) => {
+      setCategories((prev) =>
+        prev.map((c) => {
+          if (c.id !== categoryId) return c
+          if (c.subcategories.some((s) => s.toLowerCase() === subName.toLowerCase())) {
+            return c
+          }
+          return { ...c, subcategories: [...c.subcategories, subName] }
+        }),
+      )
+      showToast(`Added sub-category "${subName}"`)
+    },
+    [showToast],
+  )
+
+  const handleDeleteCategory = useCallback(
+    (categoryId: string) => {
+      setCategories((prev) => prev.filter((c) => c.id !== categoryId))
+      if (activeCategory === categoryId) {
+        setActiveCategory('all')
+        setActiveSubcategory('all')
+      }
+      showToast('Custom category removed')
+    },
+    [activeCategory, showToast],
+  )
+
+  // Counts
   const categoryCounts = useMemo(() => {
-    const counts: Record<CategoryId, number> = {
-      all: products.length,
-      'phones-accessories': 0,
-      cars: 0,
-      laptops: 0,
-      televisions: 0,
-    }
+    const counts: Record<string, number> = { all: products.length }
+    categories.forEach((c) => {
+      counts[c.id] = 0
+    })
     products.forEach((p) => {
       counts[p.category] = (counts[p.category] ?? 0) + 1
     })
     return counts
-  }, [products])
+  }, [products, categories])
 
-  // Filtered & sorted catalog
+  const subcategoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    if (activeCategory === 'all') return counts
+    products
+      .filter((p) => p.category === activeCategory && p.subcategory)
+      .forEach((p) => {
+        const sub = p.subcategory!
+        counts[sub] = (counts[sub] ?? 0) + 1
+      })
+    return counts
+  }, [products, activeCategory])
+
+  // Filtered catalog
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const list = products.filter((p) => {
       if (activeCategory !== 'all' && p.category !== activeCategory) return false
+      if (
+        activeCategory !== 'all' &&
+        activeSubcategory !== 'all' &&
+        p.subcategory !== activeSubcategory
+      ) {
+        return false
+      }
       if (!q) return true
+      const catLabel = getCategoryMeta(categories, p.category).label.toLowerCase()
       return (
         p.name.toLowerCase().includes(q) ||
         p.brand.toLowerCase().includes(q) ||
         p.tagline.toLowerCase().includes(q) ||
+        (p.subcategory ?? '').toLowerCase().includes(q) ||
         p.specs.some((s) => s.toLowerCase().includes(q)) ||
-        CATEGORY_MAP[p.category].label.toLowerCase().includes(q)
+        catLabel.includes(q)
       )
     })
 
-    if (sortBy === 'price-asc') {
-      return [...list].sort((a, b) => a.price - b.price)
-    }
-    if (sortBy === 'price-desc') {
-      return [...list].sort((a, b) => b.price - a.price)
-    }
-    if (sortBy === 'newest') {
-      return [...list].sort((a, b) => b.createdAt - a.createdAt)
-    }
+    if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price)
+    if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price)
+    if (sortBy === 'newest') return [...list].sort((a, b) => b.createdAt - a.createdAt)
     return list
-  }, [products, activeCategory, searchQuery, sortBy])
+  }, [products, categories, activeCategory, activeSubcategory, searchQuery, sortBy])
 
   const comparedProducts = useMemo(
     () => products.filter((p) => compareIds.includes(p.id)),
@@ -298,38 +398,49 @@ export default function App() {
     [cart],
   )
 
-  const currentCatMeta = CATEGORY_MAP[activeCategory]
+  const currentCatMeta = getCategoryMeta(categories, activeCategory)
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#F7F7F5] text-[#0E0F13]">
         <Navbar
+          categories={categories}
           activeCategory={activeCategory}
           onSelectCategory={handleSelectCategory}
           cartCount={cartCount}
           onOpenCart={() => setIsCartOpen(true)}
-          onOpenUpload={() => setIsUploadOpen(true)}
+          onOpenUpload={() => openStudio('upload')}
+          onOpenCreateCategory={() => openStudio('categories')}
         />
 
         <main>
           <HeroSpotlight
+            categories={categories}
             products={products}
             activeCategory={activeCategory}
             onExplore={scrollToCatalog}
-            onOpenUpload={() => setIsUploadOpen(true)}
+            onOpenUpload={() => openStudio('upload')}
             onQuickAdd={(product, sourceEl) =>
               handleAddToCart(product, product.colors[0], 1, sourceEl)
             }
             onOpenProduct={(product) => setSelectedProduct(product)}
           />
 
+          {/* Interactive Category Worlds Explorer */}
+          <CategoryWorlds
+            categories={categories}
+            products={products}
+            activeCategory={activeCategory}
+            onSelectCategory={(id) => handleSelectCategory(id, true)}
+            onCreateCategory={() => openStudio('categories')}
+          />
+
           {/* Catalog Section */}
           <section
             ref={catalogRef}
             id="catalog"
-            className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-18 lg:px-8"
+            className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-16 lg:px-8"
           >
-            {/* Section Heading */}
             <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0E0F13]/45">
@@ -337,6 +448,7 @@ export default function App() {
                 </p>
                 <h2 className="mt-1.5 text-[32px] font-semibold tracking-[-0.03em] text-[#0E0F13] sm:text-[38px]">
                   {currentCatMeta.label}
+                  {activeSubcategory !== 'all' ? ` — ${activeSubcategory}` : ''}
                   <span className="font-editorial ml-2 font-normal italic text-[#0E0F13]/52">
                     ({filteredProducts.length})
                   </span>
@@ -347,7 +459,7 @@ export default function App() {
               </div>
 
               <button
-                onClick={() => setIsUploadOpen(true)}
+                onClick={() => openStudio('upload')}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] shadow-xs transition-colors hover:border-[#0E0F13]/30 hover:bg-[#0E0F13] hover:text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -355,18 +467,20 @@ export default function App() {
               </button>
             </div>
 
-            {/* Glass Filter Bar */}
             <FilterBar
+              categories={categories}
               activeCategory={activeCategory}
-              onSelectCategory={(id) => setActiveCategory(id)}
+              onSelectCategory={(id) => handleSelectCategory(id, false)}
+              activeSubcategory={activeSubcategory}
+              onSelectSubcategory={setActiveSubcategory}
               categoryCounts={categoryCounts}
+              subcategoryCounts={subcategoryCounts}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               sortBy={sortBy}
               onSortChange={setSortBy}
             />
 
-            {/* Product Grid */}
             {filteredProducts.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
@@ -375,23 +489,24 @@ export default function App() {
               >
                 <PackageSearch className="h-10 w-10 text-[#0E0F13]/35" />
                 <h3 className="mt-3 text-[17px] font-semibold text-[#0E0F13]">
-                  No matching goods found
+                  No goods in this view yet
                 </h3>
                 <p className="mt-1 text-[13.5px] text-[#0E0F13]/55">
-                  Try clearing your search filter or upload a new listing right now.
+                  Try clearing your filters or upload a new listing into this category.
                 </p>
                 <div className="mt-5 flex gap-2.5">
                   <button
                     onClick={() => {
                       setSearchQuery('')
                       setActiveCategory('all')
+                      setActiveSubcategory('all')
                     }}
                     className="rounded-full border border-[#0E0F13]/14 bg-white px-5 py-2 text-[13px] font-semibold text-[#0E0F13]"
                   >
-                    Reset Filters
+                    Show All Goods
                   </button>
                   <button
-                    onClick={() => setIsUploadOpen(true)}
+                    onClick={() => openStudio('upload')}
                     className="rounded-full bg-[#0E0F13] px-5 py-2 text-[13px] font-semibold text-white"
                   >
                     + Upload Goods
@@ -408,6 +523,7 @@ export default function App() {
                     <ProductCard
                       key={product.id}
                       product={product}
+                      categories={categories}
                       onAddToCart={(p, el) =>
                         handleAddToCart(p, p.colors[0], 1, el)
                       }
@@ -423,11 +539,12 @@ export default function App() {
         </main>
 
         <Footer
+          categories={categories}
           onSelectCategory={handleSelectCategory}
-          onOpenUpload={() => setIsUploadOpen(true)}
+          onOpenUpload={() => openStudio('upload')}
+          onOpenCreateCategory={() => openStudio('categories')}
         />
 
-        {/* Signature Dynamic Island Floating Cart Dock */}
         <FloatingCartDock
           ref={dockRef}
           items={cart}
@@ -436,19 +553,18 @@ export default function App() {
           compareCount={compareIds.length}
           pulseSignal={dockPulse}
           onOpenCart={() => setIsCartOpen(true)}
-          onOpenUpload={() => setIsUploadOpen(true)}
+          onOpenUpload={() => openStudio('upload')}
           onOpenCompare={() => setIsCompareOpen(true)}
         />
 
-        {/* Flying Parabolic Thumbnail Layer */}
         <FlyingItemOverlay
           items={flyingItems}
           onComplete={handleFlyingComplete}
         />
 
-        {/* Modals & Drawers */}
         <ProductModal
           product={selectedProduct}
+          categories={categories}
           onClose={() => setSelectedProduct(null)}
           onAddToCart={(product, color, qty, sourceEl) =>
             handleAddToCart(product, color, qty, sourceEl)
@@ -457,11 +573,16 @@ export default function App() {
 
         <UploadStudioModal
           isOpen={isUploadOpen}
+          initialTab={uploadInitialTab}
           onClose={() => setIsUploadOpen(false)}
+          categories={categories}
           products={products}
           onPublishProduct={handlePublishProduct}
           onDeleteProduct={handleDeleteProduct}
           onResetCatalog={handleResetCatalog}
+          onCreateCategory={handleCreateCategory}
+          onAddSubcategory={handleAddSubcategory}
+          onDeleteCategory={handleDeleteCategory}
         />
 
         <CartDrawer
@@ -476,12 +597,12 @@ export default function App() {
         <CompareDrawer
           isOpen={isCompareOpen}
           onClose={() => setIsCompareOpen(false)}
+          categories={categories}
           products={comparedProducts}
           onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
           onAddToCart={(p, el) => handleAddToCart(p, p.colors[0], 1, el)}
         />
 
-        {/* Sleek Top Toast Notification */}
         <AnimatePresence>
           {toast && (
             <motion.div

@@ -7,37 +7,35 @@ import {
   useTransform,
 } from 'framer-motion'
 import { ArrowDownRight, Plus, Sparkles, Star } from 'lucide-react'
-import { CATEGORY_MAP, HERO_SPOTLIGHT_CATEGORIES } from '../data/catalog'
-import { CategoryId, Product, ProductCategory } from '../types/store'
+import { getCategoryMeta, HERO_SPOTLIGHT_CATEGORIES } from '../data/catalog'
+import { CategoryMeta, Product } from '../types/store'
 import { formatPrice } from '../utils/format'
 
 interface HeroSpotlightProps {
+  categories: CategoryMeta[]
   products: Product[]
-  activeCategory: CategoryId
+  activeCategory: string
   onExplore: () => void
   onOpenUpload: () => void
   onQuickAdd: (product: Product, sourceEl: HTMLElement | null) => void
   onOpenProduct: (product: Product) => void
 }
 
-const WORLD_LABELS: Record<ProductCategory, string> = {
-  'phones-accessories': 'Phones',
-  cars: 'Cars',
-  laptops: 'Laptops',
-  televisions: 'TVs',
-}
-
 const MARQUEE_ITEMS = [
-  'INSTANT SELLER UPLOADS',
   'PHONES & ACCESSORIES',
-  'ELECTRIC VEHICLES',
-  'FLAGSHIP LAPTOPS',
+  'ELECTRIC CARS',
+  'LUXURY & SMART WATCHES',
   'GALLERY TELEVISIONS',
-  'ZERO-FRICTION CART',
-  'EXPRESS & WHITE-GLOVE DELIVERY',
+  'FLAGSHIP LAPTOPS',
+  'STUDIO AUDIO',
+  'MIRRORLESS CAMERAS',
+  'NEXT-GEN GAMING',
+  'SMART HOME',
+  'CUSTOM CATEGORIES',
 ]
 
 export function HeroSpotlight({
+  categories,
   products,
   activeCategory,
   onExplore,
@@ -45,34 +43,40 @@ export function HeroSpotlight({
   onQuickAdd,
   onOpenProduct,
 }: HeroSpotlightProps) {
-  const [spotlightCat, setSpotlightCat] = useState<ProductCategory>('cars')
+  const stageCategories = HERO_SPOTLIGHT_CATEGORIES.filter((id) =>
+    categories.some((c) => c.id === id),
+  )
+  const fallbackTabs = stageCategories.length > 0 ? stageCategories : categories.slice(0, 4).map((c) => c.id)
+
+  const [spotlightCat, setSpotlightCat] = useState<string>(fallbackTabs[0] ?? 'phones')
   const [isHoveringStage, setIsHoveringStage] = useState(false)
   const stageImgRef = useRef<HTMLImageElement | null>(null)
 
-  // Sync spotlight when user switches category filter
   useEffect(() => {
-    if (activeCategory !== 'all') {
+    if (activeCategory !== 'all' && products.some((p) => p.category === activeCategory)) {
       setSpotlightCat(activeCategory)
     }
-  }, [activeCategory])
+  }, [activeCategory, products])
 
-  // Gentle auto-advance across the 4 product worlds when idle
   useEffect(() => {
-    if (isHoveringStage || activeCategory !== 'all') return
+    if (isHoveringStage || activeCategory !== 'all' || fallbackTabs.length < 2) return
     const timer = window.setInterval(() => {
       setSpotlightCat((prev) => {
-        const idx = HERO_SPOTLIGHT_CATEGORIES.indexOf(prev)
-        return HERO_SPOTLIGHT_CATEGORIES[(idx + 1) % HERO_SPOTLIGHT_CATEGORIES.length]
+        const idx = fallbackTabs.indexOf(prev)
+        return fallbackTabs[(idx + 1) % fallbackTabs.length]
       })
     }, 5200)
     return () => window.clearInterval(timer)
-  }, [isHoveringStage, activeCategory])
+  }, [isHoveringStage, activeCategory, fallbackTabs])
 
   const featuredProduct =
     products.find((p) => p.category === spotlightCat) ?? products[0]
 
+  const spotlightMeta = getCategoryMeta(categories, spotlightCat)
   const auraMeta =
-    activeCategory === 'all' ? CATEGORY_MAP[spotlightCat] : CATEGORY_MAP[activeCategory]
+    activeCategory === 'all'
+      ? spotlightMeta
+      : getCategoryMeta(categories, activeCategory)
 
   // 3D mouse-driven tilt stage
   const mouseX = useMotionValue(0)
@@ -86,10 +90,8 @@ export function HeroSpotlight({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - rect.left) / rect.width - 0.5
-    const y = (e.clientY - rect.top) / rect.height - 0.5
-    mouseX.set(x)
-    mouseY.set(y)
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5)
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5)
   }
 
   const handleMouseLeave = () => {
@@ -99,7 +101,7 @@ export function HeroSpotlight({
   }
 
   return (
-    <section className="relative overflow-hidden pb-0 pt-10 sm:pt-14 lg:pt-16">
+    <section className="relative overflow-hidden pb-0 pt-10 sm:pt-12 lg:pt-14">
       {/* Category-Reactive Ambient Aura */}
       <motion.div
         key={auraMeta.id}
@@ -123,7 +125,7 @@ export function HeroSpotlight({
             >
               <Sparkles className="h-3.5 w-3.5 text-[#8C6239]" />
               <span className="font-mono-num text-[10.5px] font-medium uppercase tracking-[0.16em] text-[#0E0F13]/75">
-                Just Cart — Curated Showroom
+                Just Cart — {categories.length} Curated Worlds
               </span>
             </motion.div>
 
@@ -146,12 +148,14 @@ export function HeroSpotlight({
               transition={{ duration: 0.65, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
               className="mt-5 max-w-lg text-[15.5px] leading-[1.65] text-[#0E0F13]/62 sm:text-[16.5px]"
             >
-              Upload goods directly to a live studio storefront and let shoppers
-              glide across flagship{' '}
-              <span className="font-medium text-[#0E0F13]">phones &amp; accessories</span>,{' '}
+              Explore flagship{' '}
+              <span className="font-medium text-[#0E0F13]">phones</span>,{' '}
               <span className="font-medium text-[#0E0F13]">electric cars</span>,{' '}
-              <span className="font-medium text-[#0E0F13]">laptops</span>, and{' '}
-              <span className="font-medium text-[#0E0F13]">cinema televisions</span>.
+              <span className="font-medium text-[#0E0F13]">watches</span>,{' '}
+              <span className="font-medium text-[#0E0F13]">televisions</span>,{' '}
+              <span className="font-medium text-[#0E0F13]">laptops</span>,{' '}
+              <span className="font-medium text-[#0E0F13]">audio</span>, and more — or
+              create your own categories live.
             </motion.p>
 
             {/* Primary CTAs */}
@@ -193,21 +197,21 @@ export function HeroSpotlight({
             >
               <div>
                 <p className="font-mono-num text-[22px] font-semibold tracking-tight text-[#0E0F13]">
-                  4
+                  {categories.length}
                 </p>
-                <p className="text-[12px] text-[#0E0F13]/52">Curated Product Worlds</p>
+                <p className="text-[12px] text-[#0E0F13]/52">Live Product Categories</p>
               </div>
               <div>
                 <p className="font-mono-num text-[22px] font-semibold tracking-tight text-[#0E0F13]">
                   {products.length}
                 </p>
-                <p className="text-[12px] text-[#0E0F13]/52">Live Studio Listings</p>
+                <p className="text-[12px] text-[#0E0F13]/52">Studio Listings</p>
               </div>
               <div>
                 <p className="font-mono-num text-[22px] font-semibold tracking-tight text-[#0E0F13]">
-                  Instant
+                  Custom
                 </p>
-                <p className="text-[12px] text-[#0E0F13]/52">Seller Upload &amp; Preview</p>
+                <p className="text-[12px] text-[#0E0F13]/52">Category Builder</p>
               </div>
             </motion.div>
           </div>
@@ -233,9 +237,9 @@ export function HeroSpotlight({
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#0E0F13] shadow-sm backdrop-blur-md">
                     <span
                       className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: CATEGORY_MAP[spotlightCat].accentHex }}
+                      style={{ backgroundColor: spotlightMeta.accentHex }}
                     />
-                    {CATEGORY_MAP[spotlightCat].label}
+                    {spotlightMeta.label}
                   </span>
 
                   {featuredProduct && (
@@ -276,6 +280,7 @@ export function HeroSpotlight({
                     <div className="min-w-0">
                       <p className="font-mono-num truncate text-[10px] uppercase tracking-[0.14em] text-[#0E0F13]/48">
                         {featuredProduct.brand}
+                        {featuredProduct.subcategory ? ` • ${featuredProduct.subcategory}` : ''}
                       </p>
                       <h2 className="truncate text-[15px] font-semibold tracking-tight text-[#0E0F13] sm:text-[16px]">
                         {featuredProduct.name}
@@ -300,12 +305,13 @@ export function HeroSpotlight({
 
                 {/* 4-World Switcher Pills */}
                 <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-full bg-[#0E0F13]/[0.045] p-1">
-                  {HERO_SPOTLIGHT_CATEGORIES.map((cat) => {
-                    const isSelected = spotlightCat === cat
+                  {fallbackTabs.map((catId) => {
+                    const meta = getCategoryMeta(categories, catId)
+                    const isSelected = spotlightCat === catId
                     return (
                       <button
-                        key={cat}
-                        onClick={() => setSpotlightCat(cat)}
+                        key={catId}
+                        onClick={() => setSpotlightCat(catId)}
                         className={`relative rounded-full py-2 text-[12px] font-semibold transition-colors ${
                           isSelected
                             ? 'text-[#0E0F13]'
@@ -319,7 +325,7 @@ export function HeroSpotlight({
                             className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_2px_8px_rgba(14,15,19,0.08)]"
                           />
                         )}
-                        {WORLD_LABELS[cat]}
+                        {meta.shortLabel}
                       </button>
                     )
                   })}
@@ -331,7 +337,7 @@ export function HeroSpotlight({
       </div>
 
       {/* Subtle Infinite Marquee Strip */}
-      <div className="mt-14 overflow-hidden border-y border-[#0E0F13]/[0.06] bg-white/50 py-3.5 backdrop-blur-sm">
+      <div className="mt-12 overflow-hidden border-y border-[#0E0F13]/[0.06] bg-white/50 py-3.5 backdrop-blur-sm">
         <div className="animate-marquee flex items-center gap-10">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
             <span

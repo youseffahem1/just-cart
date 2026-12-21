@@ -1,11 +1,18 @@
-export type CategoryId =
-  | 'all'
-  | 'phones-accessories'
-  | 'cars'
-  | 'laptops'
-  | 'televisions'
+export type CategoryId = string
 
-export type ProductCategory = Exclude<CategoryId, 'all'>
+export type CategoryIconKey =
+  | 'smartphone'
+  | 'car'
+  | 'watch'
+  | 'tv'
+  | 'laptop'
+  | 'headphones'
+  | 'camera'
+  | 'gamepad'
+  | 'home'
+  | 'sparkles'
+  | 'package'
+  | 'gem'
 
 export interface ProductColor {
   name: string
@@ -14,7 +21,8 @@ export interface ProductColor {
 
 export interface Product {
   id: string
-  category: ProductCategory
+  category: string
+  subcategory?: string
   name: string
   brand: string
   price: number
@@ -49,14 +57,17 @@ export interface FlyingItem {
 }
 
 export interface CategoryMeta {
-  id: CategoryId
+  id: string
   label: string
   shortLabel: string
   description: string
+  iconKey: CategoryIconKey
   accentHex: string
   auraGradient: string
   deliveryPromise: string
   deliveryDetail: string
   specPlaceholder: string
+  subcategories: string[]
   presetImage?: string
+  isCustom?: boolean
 }

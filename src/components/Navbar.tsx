@@ -1,23 +1,45 @@
-import { motion } from 'framer-motion'
-import { Plus, ShoppingBag } from 'lucide-react'
-import { CATEGORIES } from '../data/catalog'
-import { CategoryId } from '../types/store'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronDown, Plus, ShoppingBag } from 'lucide-react'
+import { CategoryMeta } from '../types/store'
+import { getCategoryIcon } from '../utils/categoryIcons'
 
 interface NavbarProps {
-  activeCategory: CategoryId
-  onSelectCategory: (id: CategoryId, scrollToCatalog?: boolean) => void
+  categories: CategoryMeta[]
+  activeCategory: string
+  onSelectCategory: (id: string, scrollToCatalog?: boolean) => void
   cartCount: number
   onOpenCart: () => void
   onOpenUpload: () => void
+  onOpenCreateCategory: () => void
 }
 
 export function Navbar({
+  categories,
   activeCategory,
   onSelectCategory,
   cartCount,
   onOpenCart,
   onOpenUpload,
+  onOpenCreateCategory,
 }: NavbarProps) {
+  const [moreOpen, setMoreOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement | null>(null)
+
+  const primaryCats = categories.slice(0, 4)
+  const extraCats = categories.slice(4)
+  const isExtraActive = extraCats.some((c) => c.id === activeCategory)
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setMoreOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
+
   return (
     <header className="sticky top-0 z-30 border-b border-[#0E0F13]/[0.06] bg-[#F7F7F5]/82 backdrop-blur-xl transition-colors">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -45,7 +67,7 @@ export function Navbar({
 
         {/* Center Category Links (Desktop) */}
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Categories">
-          {CATEGORIES.filter((c) => c.id !== 'all').map((cat) => {
+          {primaryCats.map((cat) => {
             const isActive = activeCategory === cat.id
             return (
               <button
@@ -62,10 +84,94 @@ export function Navbar({
                     className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_1px_4px_rgba(14,15,19,0.08)]"
                   />
                 )}
-                {cat.label === 'Phones & Accessories' ? 'Phones & Acc.' : cat.label}
+                {cat.label}
               </button>
             )
           })}
+
+          {/* More Categories Dropdown */}
+          <div ref={dropdownRef} className="relative">
+            <button
+              onClick={() => setMoreOpen((v) => !v)}
+              className={`relative flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                isExtraActive || moreOpen
+                  ? 'text-[#0E0F13]'
+                  : 'text-[#0E0F13]/58 hover:text-[#0E0F13]'
+              }`}
+              aria-expanded={moreOpen}
+            >
+              {isExtraActive && (
+                <motion.span
+                  layoutId="navActivePill"
+                  transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_1px_4px_rgba(14,15,19,0.08)]"
+                />
+              )}
+              <span>More</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  moreOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            <AnimatePresence>
+              {moreOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                  className="absolute right-0 top-full mt-2 w-60 overflow-hidden rounded-2xl border border-[#0E0F13]/[0.08] bg-white/95 p-1.5 shadow-[0_24px_50px_-14px_rgba(14,15,19,0.22)] backdrop-blur-xl"
+                >
+                  <p className="font-mono-num px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/42">
+                    More Categories
+                  </p>
+                  {extraCats.map((cat) => {
+                    const Icon = getCategoryIcon(cat.iconKey)
+                    const active = activeCategory === cat.id
+                    return (
+                      <button
+                        key={cat.id}
+                        onClick={() => {
+                          onSelectCategory(cat.id, true)
+                          setMoreOpen(false)
+                        }}
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors ${
+                          active
+                            ? 'bg-[#0E0F13] text-white'
+                            : 'text-[#0E0F13]/78 hover:bg-[#F4F4F1] hover:text-[#0E0F13]'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="flex-1 truncate">{cat.label}</span>
+                        {cat.isCustom && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 font-mono-num text-[8.5px] uppercase ${
+                              active ? 'bg-white/20 text-white' : 'bg-[#0E0F13]/[0.07]'
+                            }`}
+                          >
+                            New
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                  <div className="my-1 h-px bg-[#0E0F13]/[0.06]" />
+                  <button
+                    onClick={() => {
+                      setMoreOpen(false)
+                      onOpenCreateCategory()
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[#0E0F13] transition-colors hover:bg-[#F4F4F1]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Create New Category</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </nav>
 
         {/* Actions */}
