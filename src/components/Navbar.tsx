@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Plus, ShoppingBag } from 'lucide-react'
+import { ChevronDown, Moon, Plus, ShoppingBag, Sun } from 'lucide-react'
 import { CategoryMeta } from '../types/store'
 import { getCategoryIcon } from '../utils/categoryIcons'
 
@@ -12,6 +12,8 @@ interface NavbarProps {
   onOpenCart: () => void
   onOpenUpload: () => void
   onOpenCreateCategory: () => void
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
 }
 
 export function Navbar({
@@ -22,6 +24,8 @@ export function Navbar({
   onOpenCart,
   onOpenUpload,
   onOpenCreateCategory,
+  theme,
+  onToggleTheme,
 }: NavbarProps) {
   const [moreOpen, setMoreOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement | null>(null)
@@ -41,25 +45,25 @@ export function Navbar({
   }, [])
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#0E0F13]/[0.06] bg-[#F7F7F5]/82 backdrop-blur-xl transition-colors">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 border-b border-[#0E0F13]/[0.06] bg-[#F7F7F5]/82 backdrop-blur-xl transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#090A0D]/82">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 lg:px-8">
         {/* Brand Wordmark */}
         <button
           onClick={() => {
             onSelectCategory('all', false)
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
-          className="group flex items-center gap-2.5 text-left focus:outline-none"
+          className="group flex shrink-0 items-center gap-2 text-left focus:outline-none sm:gap-2.5"
           aria-label="Just Cart home"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E0F13] text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E0F13] text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dark:bg-white dark:text-[#090A0D]">
             <ShoppingBag className="h-4 w-4 stroke-[2.2]" />
           </span>
           <div className="flex flex-col leading-none">
-            <span className="text-[16px] font-bold tracking-[-0.03em] text-[#0E0F13]">
+            <span className="whitespace-nowrap text-[15.5px] font-bold tracking-[-0.03em] text-[#0E0F13] dark:text-white sm:text-[16px]">
               Just Cart
             </span>
-            <span className="font-mono-num text-[9.5px] uppercase tracking-[0.16em] text-[#0E0F13]/45">
+            <span className="font-mono-num hidden text-[9.5px] uppercase tracking-[0.16em] text-[#0E0F13]/45 dark:text-white/45 min-[400px]:block">
               Showroom &amp; Market
             </span>
           </div>
@@ -74,14 +78,16 @@ export function Navbar({
                 key={cat.id}
                 onClick={() => onSelectCategory(cat.id, true)}
                 className={`relative rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
-                  isActive ? 'text-[#0E0F13]' : 'text-[#0E0F13]/58 hover:text-[#0E0F13]'
+                  isActive
+                    ? 'text-[#0E0F13] dark:text-white'
+                    : 'text-[#0E0F13]/58 hover:text-[#0E0F13] dark:text-white/58 dark:hover:text-white'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="navActivePill"
                     transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_1px_4px_rgba(14,15,19,0.08)]"
+                    className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_1px_4px_rgba(14,15,19,0.08)] dark:bg-white/12 dark:shadow-none"
                   />
                 )}
                 {cat.label}
@@ -95,8 +101,8 @@ export function Navbar({
               onClick={() => setMoreOpen((v) => !v)}
               className={`relative flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                 isExtraActive || moreOpen
-                  ? 'text-[#0E0F13]'
-                  : 'text-[#0E0F13]/58 hover:text-[#0E0F13]'
+                  ? 'text-[#0E0F13] dark:text-white'
+                  : 'text-[#0E0F13]/58 hover:text-[#0E0F13] dark:text-white/58 dark:hover:text-white'
               }`}
               aria-expanded={moreOpen}
             >
@@ -104,7 +110,7 @@ export function Navbar({
                 <motion.span
                   layoutId="navActivePill"
                   transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_1px_4px_rgba(14,15,19,0.08)]"
+                  className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_1px_4px_rgba(14,15,19,0.08)] dark:bg-white/12 dark:shadow-none"
                 />
               )}
               <span>More</span>
@@ -122,9 +128,9 @@ export function Navbar({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.96 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className="absolute right-0 top-full mt-2 w-60 overflow-hidden rounded-2xl border border-[#0E0F13]/[0.08] bg-white/95 p-1.5 shadow-[0_24px_50px_-14px_rgba(14,15,19,0.22)] backdrop-blur-xl"
+                  className="absolute right-0 top-full mt-2 w-60 overflow-hidden rounded-2xl border border-[#0E0F13]/[0.08] bg-white/95 p-1.5 shadow-[0_24px_50px_-14px_rgba(14,15,19,0.22)] backdrop-blur-xl dark:border-white/10 dark:bg-[#13151B]/95 dark:shadow-[0_24px_50px_-14px_rgba(0,0,0,0.65)]"
                 >
-                  <p className="font-mono-num px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/42">
+                  <p className="font-mono-num px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/42 dark:text-white/42">
                     More Categories
                   </p>
                   {extraCats.map((cat) => {
@@ -139,8 +145,8 @@ export function Navbar({
                         }}
                         className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors ${
                           active
-                            ? 'bg-[#0E0F13] text-white'
-                            : 'text-[#0E0F13]/78 hover:bg-[#F4F4F1] hover:text-[#0E0F13]'
+                            ? 'bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]'
+                            : 'text-[#0E0F13]/78 hover:bg-[#F4F4F1] hover:text-[#0E0F13] dark:text-white/78 dark:hover:bg-white/10 dark:hover:text-white'
                         }`}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
@@ -148,7 +154,9 @@ export function Navbar({
                         {cat.isCustom && (
                           <span
                             className={`rounded-full px-1.5 py-0.5 font-mono-num text-[8.5px] uppercase ${
-                              active ? 'bg-white/20 text-white' : 'bg-[#0E0F13]/[0.07]'
+                              active
+                                ? 'bg-white/20 text-white dark:bg-[#090A0D]/15 dark:text-[#090A0D]'
+                                : 'bg-[#0E0F13]/[0.07] dark:bg-white/12'
                             }`}
                           >
                             New
@@ -157,13 +165,13 @@ export function Navbar({
                       </button>
                     )
                   })}
-                  <div className="my-1 h-px bg-[#0E0F13]/[0.06]" />
+                  <div className="my-1 h-px bg-[#0E0F13]/[0.06] dark:bg-white/[0.08]" />
                   <button
                     onClick={() => {
                       setMoreOpen(false)
                       onOpenCreateCategory()
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[#0E0F13] transition-colors hover:bg-[#F4F4F1]"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[#0E0F13] transition-colors hover:bg-[#F4F4F1] dark:text-white dark:hover:bg-white/10"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Create New Category</span>
@@ -175,16 +183,54 @@ export function Navbar({
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Dark / Light Mode Toggle */}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+            onClick={onToggleTheme}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#0E0F13]/10 bg-white text-[#0E0F13] shadow-sm transition-colors hover:border-[#0E0F13]/25 dark:border-white/12 dark:bg-[#13151B] dark:text-amber-300 dark:hover:border-white/28"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {theme === 'dark' ? (
+                <motion.span
+                  key="sun"
+                  initial={{ rotate: -90, opacity: 0, scale: 0.6 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: 90, opacity: 0, scale: 0.6 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex items-center justify-center"
+                >
+                  <Sun className="h-4 w-4" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ rotate: 90, opacity: 0, scale: 0.6 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: -90, opacity: 0, scale: 0.6 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex items-center justify-center"
+                >
+                  <Moon className="h-4 w-4" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
+
           <motion.button
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             onClick={onOpenUpload}
-            className="flex items-center gap-1.5 rounded-full bg-[#0E0F13] px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_4px_14px_rgba(14,15,19,0.16)] transition-colors hover:bg-[#1E2027]"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-[#0E0F13] px-3 text-[12px] font-semibold text-white shadow-[0_4px_14px_rgba(14,15,19,0.16)] transition-colors hover:bg-[#1E2027] dark:bg-white dark:text-[#090A0D] dark:hover:bg-[#EAEAE6] sm:px-4 sm:text-[12.5px]"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>Upload Goods</span>
+            <span className="sm:hidden">Upload</span>
+            <span className="hidden sm:inline">Upload Goods</span>
           </motion.button>
 
           <motion.button
@@ -192,7 +238,7 @@ export function Navbar({
             whileTap={{ scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             onClick={onOpenCart}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#0E0F13]/10 bg-white text-[#0E0F13] shadow-sm transition-colors hover:border-[#0E0F13]/25"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#0E0F13]/10 bg-white text-[#0E0F13] shadow-sm transition-colors hover:border-[#0E0F13]/25 dark:border-white/12 dark:bg-[#13151B] dark:text-white dark:hover:border-white/28"
             aria-label="Open cart"
           >
             <ShoppingBag className="h-4 w-4" />
@@ -202,7 +248,7 @@ export function Navbar({
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 22 }}
-                className="font-mono-num absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0E0F13] px-1 text-[10px] font-semibold text-white ring-2 ring-[#F7F7F5]"
+                className="font-mono-num absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0E0F13] px-1 text-[10px] font-semibold text-white ring-2 ring-[#F7F7F5] dark:bg-white dark:text-[#090A0D] dark:ring-[#090A0D]"
               >
                 {cartCount}
               </motion.span>

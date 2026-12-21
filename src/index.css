@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -12,12 +13,24 @@
     background-color: #F7F7F5;
     color: #0E0F13;
     font-family: var(--font-sans);
+    transition: background-color 0.28s ease, color 0.28s ease;
+  }
+
+  html.dark {
+    background-color: #090A0D;
+    color: #F5F5F7;
   }
 
   body {
     background-color: #F7F7F5;
     color: #0E0F13;
     overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.dark body {
+    background-color: #090A0D;
+    color: #F5F5F7;
   }
 
   button,
@@ -44,6 +57,15 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes marqueeScroll {
@@ -84,6 +106,18 @@
   background: rgba(14, 15, 19, 0.28);
 }
 
+html.dark ::-webkit-scrollbar-track {
+  background: #0F1116;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
 /* Clean glass surface utility */
 .studio-glass {
   background: rgba(255, 255, 255, 0.72);
@@ -91,8 +125,16 @@
   -webkit-backdrop-filter: blur(20px);
 }
 
+html.dark .studio-glass {
+  background: rgba(19, 21, 27, 0.78);
+}
+
 .carbon-glass {
   background: rgba(14, 15, 19, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
+}
+
+html.dark .carbon-glass {
+  background: rgba(23, 25, 33, 0.92);
 }

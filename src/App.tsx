@@ -27,6 +27,24 @@ const CATEGORIES_STORAGE_KEY = 'just_cart_categories_v1'
 const PRODUCTS_STORAGE_KEY = 'just_cart_products_v2'
 const LEGACY_PRODUCTS_KEY = 'just_cart_products_v1'
 const CART_STORAGE_KEY = 'just_cart_bag_v1'
+const THEME_STORAGE_KEY = 'just_cart_theme_v1'
+
+function loadTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'dark' || saved === 'light') return saved
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    ) {
+      return 'dark'
+    }
+  } catch {
+    // ignore
+  }
+  return 'light'
+}
 
 function loadCategories(): CategoryMeta[] {
   try {
@@ -88,6 +106,7 @@ interface ToastMessage {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(loadTheme)
   const [categories, setCategories] = useState<CategoryMeta[]>(loadCategories)
   const [products, setProducts] = useState<Product[]>(loadProducts)
   const [cart, setCart] = useState<CartItem[]>(loadCart)
@@ -110,6 +129,31 @@ export default function App() {
   const catalogRef = useRef<HTMLElement | null>(null)
   const dockRef = useRef<HTMLDivElement | null>(null)
   const toastTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme)
+    } catch {
+      // ignore
+    }
+  }, [theme])
+
+  const anyOverlayOpen =
+    Boolean(selectedProduct) || isUploadOpen || isCartOpen || isCompareOpen
+
+  useEffect(() => {
+    if (!anyOverlayOpen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [anyOverlayOpen])
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  }, [])
 
   useEffect(() => {
     try {
@@ -402,7 +446,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F7F7F5] text-[#0E0F13]">
+      <div className="min-h-screen bg-[#F7F7F5] text-[#0E0F13] transition-colors duration-300 dark:bg-[#090A0D] dark:text-[#F5F5F7]">
         <Navbar
           categories={categories}
           activeCategory={activeCategory}
@@ -411,6 +455,8 @@ export default function App() {
           onOpenCart={() => setIsCartOpen(true)}
           onOpenUpload={() => openStudio('upload')}
           onOpenCreateCategory={() => openStudio('categories')}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
 
         <main>
@@ -441,26 +487,26 @@ export default function App() {
             id="catalog"
             className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-16 lg:px-8"
           >
-            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-7 sm:gap-4">
               <div>
-                <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0E0F13]/45">
+                <p className="font-mono-num text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#0E0F13]/45 dark:text-white/45 sm:text-[11px]">
                   Live Storefront
                 </p>
-                <h2 className="mt-1.5 text-[32px] font-semibold tracking-[-0.03em] text-[#0E0F13] sm:text-[38px]">
+                <h2 className="mt-1 text-[28px] font-semibold tracking-[-0.03em] text-[#0E0F13] dark:text-[#F5F5F7] sm:mt-1.5 sm:text-[38px]">
                   {currentCatMeta.label}
                   {activeSubcategory !== 'all' ? ` — ${activeSubcategory}` : ''}
-                  <span className="font-editorial ml-2 font-normal italic text-[#0E0F13]/52">
+                  <span className="font-editorial ml-2 font-normal italic text-[#0E0F13]/52 dark:text-white/50">
                     ({filteredProducts.length})
                   </span>
                 </h2>
-                <p className="mt-1 max-w-xl text-[14.5px] text-[#0E0F13]/58">
+                <p className="mt-1 max-w-xl text-[14px] text-[#0E0F13]/58 dark:text-white/56 sm:text-[14.5px]">
                   {currentCatMeta.description}
                 </p>
               </div>
 
               <button
                 onClick={() => openStudio('upload')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] shadow-xs transition-colors hover:border-[#0E0F13]/30 hover:bg-[#0E0F13] hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] shadow-xs transition-colors hover:border-[#0E0F13]/30 hover:bg-[#0E0F13] hover:text-white dark:border-white/14 dark:bg-[#13151B] dark:text-white dark:hover:bg-white dark:hover:text-[#090A0D]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Your Listing</span>
@@ -485,29 +531,29 @@ export default function App() {
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-10 flex flex-col items-center justify-center rounded-[28px] border border-dashed border-[#0E0F13]/16 bg-white/70 py-20 text-center"
+                className="mt-10 flex flex-col items-center justify-center rounded-[28px] border border-dashed border-[#0E0F13]/16 bg-white/70 py-20 text-center dark:border-white/16 dark:bg-[#13151B]/70"
               >
-                <PackageSearch className="h-10 w-10 text-[#0E0F13]/35" />
-                <h3 className="mt-3 text-[17px] font-semibold text-[#0E0F13]">
+                <PackageSearch className="h-10 w-10 text-[#0E0F13]/35 dark:text-white/35" />
+                <h3 className="mt-3 text-[17px] font-semibold text-[#0E0F13] dark:text-white">
                   No goods in this view yet
                 </h3>
-                <p className="mt-1 text-[13.5px] text-[#0E0F13]/55">
+                <p className="mt-1 text-[13.5px] text-[#0E0F13]/55 dark:text-white/55">
                   Try clearing your filters or upload a new listing into this category.
                 </p>
-                <div className="mt-5 flex gap-2.5">
+                <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                   <button
                     onClick={() => {
                       setSearchQuery('')
                       setActiveCategory('all')
                       setActiveSubcategory('all')
                     }}
-                    className="rounded-full border border-[#0E0F13]/14 bg-white px-5 py-2 text-[13px] font-semibold text-[#0E0F13]"
+                    className="rounded-full border border-[#0E0F13]/14 bg-white px-5 py-2 text-[13px] font-semibold text-[#0E0F13] dark:border-white/14 dark:bg-white/[0.08] dark:text-white"
                   >
                     Show All Goods
                   </button>
                   <button
                     onClick={() => openStudio('upload')}
-                    className="rounded-full bg-[#0E0F13] px-5 py-2 text-[13px] font-semibold text-white"
+                    className="rounded-full bg-[#0E0F13] px-5 py-2 text-[13px] font-semibold text-white dark:bg-white dark:text-[#090A0D]"
                   >
                     + Upload Goods
                   </button>
@@ -611,7 +657,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="pointer-events-none fixed left-1/2 top-20 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0E0F13]/92 px-4 py-2 text-[12.5px] font-medium text-white shadow-xl backdrop-blur-xl"
+              className="pointer-events-none fixed left-1/2 top-20 z-[60] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0E0F13]/92 px-4 py-2 text-[12.5px] font-medium text-white shadow-xl backdrop-blur-xl dark:border-white/18 dark:bg-[#191C24]/95"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
               <span className="whitespace-nowrap">{toast.text}</span>
