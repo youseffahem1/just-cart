@@ -1,0 +1,21 @@
+# Dependencies
+node_modules
+node_modules/.tmp
+
+# Build outputs
+dist
+dist-ssr
+
+# Vercel
+.vercel
+
+# Environment & local files
+*.local
+.env
+.env.*
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
