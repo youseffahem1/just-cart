@@ -45,7 +45,7 @@ export function Navbar({
   }, [])
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#0E0F13]/[0.06] bg-[#F7F7F5]/82 backdrop-blur-xl transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#090A0D]/82">
+    <header className="sticky top-0 z-30 border-b border-[#0E0F13]/[0.06] bg-[#F7F7F5]/86 backdrop-blur-md transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#090A0D]/86" style={{ transform: 'translateZ(0)' }}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 lg:px-8">
         {/* Brand Wordmark */}
         <button
@@ -63,7 +63,7 @@ export function Navbar({
             <span className="whitespace-nowrap text-[15.5px] font-bold tracking-[-0.03em] text-[#0E0F13] dark:text-white sm:text-[16px]">
               Just Cart
             </span>
-            <span className="font-mono-num hidden text-[9.5px] uppercase tracking-[0.16em] text-[#0E0F13]/45 dark:text-white/45 min-[400px]:block">
+            <span className="font-mono-num hidden text-[9.5px] uppercase tracking-[0.16em] text-[#0E0F13]/45 dark:text-white/45 sm:block">
               Showroom &amp; Market
             </span>
           </div>

@@ -253,7 +253,7 @@ export function UploadStudioModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0E0F13]/50 backdrop-blur-md dark:bg-black/72"
+            className="absolute inset-0 bg-[#0E0F13]/50 backdrop-blur-sm dark:bg-black/72"
           />
 
           <motion.div
@@ -293,17 +293,18 @@ export function UploadStudioModal({
                 <div className="no-scrollbar flex w-full overflow-x-auto rounded-full bg-[#F4F4F1] p-1 dark:bg-white/[0.07] sm:w-auto">
                   <button
                     onClick={() => setTab('upload')}
-                    className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all sm:flex-initial sm:px-3.5 ${
+                    className={`flex-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold transition-all sm:flex-initial sm:px-3.5 sm:text-[12px] ${
                       tab === 'upload'
                         ? 'bg-white text-[#0E0F13] shadow-sm dark:bg-white dark:text-[#090A0D]'
                         : 'text-[#0E0F13]/58 hover:text-[#0E0F13] dark:text-white/60 dark:hover:text-white'
                     }`}
                   >
-                    Upload Good
+                    <span className="sm:hidden">Upload</span>
+                    <span className="hidden sm:inline">Upload Good</span>
                   </button>
                   <button
                     onClick={() => setTab('categories')}
-                    className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all sm:flex-initial sm:px-3.5 ${
+                    className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold transition-all sm:flex-initial sm:px-3.5 sm:text-[12px] ${
                       tab === 'categories'
                         ? 'bg-white text-[#0E0F13] shadow-sm dark:bg-white dark:text-[#090A0D]'
                         : 'text-[#0E0F13]/58 hover:text-[#0E0F13] dark:text-white/60 dark:hover:text-white'
@@ -316,13 +317,14 @@ export function UploadStudioModal({
                   </button>
                   <button
                     onClick={() => setTab('manage')}
-                    className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all sm:flex-initial sm:px-3.5 ${
+                    className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold transition-all sm:flex-initial sm:px-3.5 sm:text-[12px] ${
                       tab === 'manage'
                         ? 'bg-white text-[#0E0F13] shadow-sm dark:bg-white dark:text-[#090A0D]'
                         : 'text-[#0E0F13]/58 hover:text-[#0E0F13] dark:text-white/60 dark:hover:text-white'
                     }`}
                   >
-                    <span>Inventory</span>
+                    <span className="sm:hidden">Stock</span>
+                    <span className="hidden sm:inline">Inventory</span>
                     <span className="font-mono-num rounded-full bg-[#0E0F13]/[0.08] px-1.5 py-0.5 text-[10px] dark:bg-black/15">
                       {products.length}
                     </span>
@@ -647,7 +649,7 @@ export function UploadStudioModal({
                       </motion.button>
                     </div>
 
-                    <div className="lg:col-span-5">
+                    <div className="hidden lg:col-span-5 lg:block">
                       <div className="sticky top-0 space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="font-mono-num text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/50 dark:text-white/50">

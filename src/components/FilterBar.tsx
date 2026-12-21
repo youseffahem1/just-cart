@@ -37,7 +37,7 @@ export function FilterBar({
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-col gap-3 rounded-[22px] border border-[#0E0F13]/[0.07] bg-white/75 p-2.5 shadow-[0_8px_30px_rgba(14,15,19,0.04)] backdrop-blur-xl transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#13151B]/85 dark:shadow-none sm:rounded-[24px] sm:p-3 xl:flex-row xl:items-start xl:justify-between xl:p-2.5">
+      <div className="studio-glass flex flex-col gap-2.5 rounded-[20px] border border-[#0E0F13]/[0.07] p-2.5 shadow-[0_6px_24px_rgba(14,15,19,0.035)] dark:border-white/[0.08] dark:shadow-none sm:gap-3 sm:rounded-[24px] sm:p-3 xl:flex-row xl:items-start xl:justify-between xl:p-2.5">
         {/* Category Tabs — single swipeable row on mobile, wraps cleanly on sm+ */}
         <div className="no-scrollbar flex flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {allTabs.map((cat) => {
@@ -46,7 +46,7 @@ export function FilterBar({
               <button
                 key={cat.id}
                 onClick={() => onSelectCategory(cat.id)}
-                className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold transition-colors ${
+                className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors sm:px-3.5 sm:py-2 sm:text-[12.5px] ${
                   isActive
                     ? 'text-white dark:text-[#090A0D]'
                     : 'text-[#0E0F13]/62 hover:text-[#0E0F13] dark:text-white/62 dark:hover:text-white'
@@ -55,7 +55,7 @@ export function FilterBar({
                 {isActive && (
                   <motion.span
                     layoutId="categoryPill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                     className="absolute inset-0 -z-10 rounded-full bg-[#0E0F13] shadow-sm dark:bg-white"
                   />
                 )}
@@ -74,21 +74,21 @@ export function FilterBar({
           })}
         </div>
 
-        {/* Search & Sort Controls */}
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative flex-1 sm:w-52">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0E0F13]/40 dark:text-white/40" />
+        {/* Search + Sort side-by-side in ONE compact row on mobile */}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:w-52">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0E0F13]/40 dark:text-white/40 sm:left-3.5" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search goods, specs..."
-              className="h-11 w-full rounded-full border border-[#0E0F13]/10 bg-[#F7F7F5] pl-10 pr-9 text-[16px] leading-none text-[#0E0F13] placeholder:text-[#0E0F13]/40 transition-colors focus:border-[#0E0F13]/30 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0E1016] dark:text-white dark:placeholder:text-white/38 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:h-10 sm:text-[13px]"
+              placeholder="Search..."
+              className="h-10 w-full rounded-full border border-[#0E0F13]/10 bg-[#F7F7F5] pl-9 pr-8 text-[16px] leading-none text-[#0E0F13] placeholder:text-[#0E0F13]/40 transition-colors focus:border-[#0E0F13]/30 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0E1016] dark:text-white dark:placeholder:text-white/38 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:pl-10 sm:pr-9 sm:text-[13px]"
             />
             {searchQuery && (
               <button
                 onClick={() => onSearchChange('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/45 hover:bg-[#0E0F13]/10 hover:text-[#0E0F13] dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/45 hover:bg-[#0E0F13]/10 hover:text-[#0E0F13] dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
                 aria-label="Clear search"
               >
                 <X className="h-3.5 w-3.5" />
@@ -96,20 +96,20 @@ export function FilterBar({
             )}
           </div>
 
-          <div className="relative flex shrink-0 items-center">
-            <ArrowUpDown className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0E0F13]/45 dark:text-white/45" />
+          <div className="relative flex w-[124px] shrink-0 items-center sm:w-auto">
+            <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0E0F13]/45 dark:text-white/45 sm:left-3.5" />
             <select
               value={sortBy}
               onChange={(e) => onSortChange(e.target.value as SortOption)}
               aria-label="Sort products"
-              className="h-11 w-full appearance-none rounded-full border border-[#0E0F13]/10 bg-[#F7F7F5] py-0 pl-9 pr-9 text-[16px] font-medium leading-[42px] text-[#0E0F13] transition-colors focus:border-[#0E0F13]/30 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0E1016] dark:text-white dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:h-10 sm:w-auto sm:text-[13px] sm:leading-[38px]"
+              className="h-10 w-full appearance-none rounded-full border border-[#0E0F13]/10 bg-[#F7F7F5] py-0 pl-8 pr-7 text-[13px] font-medium leading-[38px] text-[#0E0F13] transition-colors focus:border-[#0E0F13]/30 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0E1016] dark:text-white dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:w-auto sm:pl-9 sm:pr-9"
             >
               <option value="featured">Featured</option>
-              <option value="newest">Newest Drops</option>
-              <option value="price-asc">Price: Low → High</option>
-              <option value="price-desc">Price: High → Low</option>
+              <option value="newest">Newest</option>
+              <option value="price-asc">Low → High</option>
+              <option value="price-desc">High → Low</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0E0F13]/45 dark:text-white/45" />
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0E0F13]/45 dark:text-white/45 sm:right-3" />
           </div>
         </div>
       </div>
@@ -119,14 +119,14 @@ export function FilterBar({
         {showSubcategories && (
           <motion.div
             key={activeCategory}
-            initial={{ opacity: 0, height: 0, y: -6 }}
-            animate={{ opacity: 1, height: 'auto', y: 0 }}
-            exit={{ opacity: 0, height: 0, y: -6 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#0E0F13]/[0.06] bg-white/65 px-3 py-2 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#13151B]/75 sm:flex-wrap sm:overflow-visible">
-              <span className="font-mono-num mr-1.5 shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/42 dark:text-white/45">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#0E0F13]/[0.06] bg-white/85 px-3 py-2 dark:border-white/[0.08] dark:bg-[#13151B]/90 sm:flex-wrap sm:overflow-visible">
+              <span className="font-mono-num mr-1 shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/42 dark:text-white/45">
                 {currentMeta.shortLabel}:
               </span>
 
@@ -141,7 +141,7 @@ export function FilterBar({
                 {activeSubcategory === 'all' && (
                   <motion.span
                     layoutId="subcatPill"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     className="absolute inset-0 -z-10 rounded-full"
                     style={{ backgroundColor: currentMeta.accentHex }}
                   />
@@ -165,7 +165,7 @@ export function FilterBar({
                     {isSelected && (
                       <motion.span
                         layoutId="subcatPill"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                         className="absolute inset-0 -z-10 rounded-full"
                         style={{ backgroundColor: currentMeta.accentHex }}
                       />

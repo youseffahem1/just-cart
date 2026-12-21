@@ -73,7 +73,7 @@ export function ProductModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.28 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0E0F13]/50 backdrop-blur-md dark:bg-black/70"
+            className="absolute inset-0 bg-[#0E0F13]/50 backdrop-blur-sm dark:bg-black/70"
           />
 
           <motion.div

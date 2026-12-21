@@ -446,7 +446,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F7F7F5] text-[#0E0F13] transition-colors duration-300 dark:bg-[#090A0D] dark:text-[#F5F5F7]">
+      <div className="min-h-screen overflow-x-clip bg-[#F7F7F5] text-[#0E0F13] transition-colors duration-200 dark:bg-[#090A0D] dark:text-[#F5F5F7]">
         <Navbar
           categories={categories}
           activeCategory={activeCategory}
@@ -560,11 +560,8 @@ export default function App() {
                 </div>
               </motion.div>
             ) : (
-              <motion.div
-                layout
-                className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-              >
-                <AnimatePresence mode="popLayout">
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                <AnimatePresence>
                   {filteredProducts.map((product) => (
                     <ProductCard
                       key={product.id}
@@ -579,7 +576,7 @@ export default function App() {
                     />
                   ))}
                 </AnimatePresence>
-              </motion.div>
+              </div>
             )}
           </section>
         </main>

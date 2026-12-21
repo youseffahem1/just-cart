@@ -603,12 +603,12 @@ export function CartDrawer({
                               </div>
                             </div>
 
-                            {/* Expiry Date, CVV, PIN */}
-                            <div className="grid grid-cols-3 gap-2.5">
+                            {/* Expiry Date & CVV (2-column) + Dedicated 4-Digit Card PIN Row */}
+                            <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <label
                                   htmlFor="jc-card-expiry"
-                                  className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#0E0F13]/52 dark:text-white/52"
+                                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13]/52 dark:text-white/52"
                                 >
                                   Expiry Date
                                 </label>
@@ -623,14 +623,14 @@ export function CartDrawer({
                                     setCardExpiry(formatExpiryInput(e.target.value))
                                   }
                                   placeholder="MM/YY"
-                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
                                 />
                               </div>
 
                               <div>
                                 <label
                                   htmlFor="jc-card-cvv"
-                                  className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#0E0F13]/52 dark:text-white/52"
+                                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13]/52 dark:text-white/52"
                                 >
                                   CVV
                                 </label>
@@ -645,46 +645,52 @@ export function CartDrawer({
                                     setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))
                                   }
                                   placeholder="123"
-                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
                                 />
                               </div>
+                            </div>
 
-                              <div>
+                            <div>
+                              <div className="mb-1.5 flex items-center justify-between">
                                 <label
                                   htmlFor="jc-card-pin"
-                                  className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#0E0F13]/52 dark:text-white/52"
+                                  className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13]/52 dark:text-white/52"
                                 >
                                   Card PIN
                                 </label>
-                                <div className="relative">
-                                  <input
-                                    id="jc-card-pin"
-                                    type={showPin ? 'text' : 'password'}
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    maxLength={4}
-                                    value={cardPin}
-                                    onChange={(e) =>
-                                      setCardPin(
-                                        e.target.value.replace(/\D/g, '').slice(0, 4),
-                                      )
-                                    }
-                                    placeholder="••••"
-                                    className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] pl-3 pr-9 text-[16px] tracking-[0.2em] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowPin((s) => !s)}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#0E0F13]/45 hover:text-[#0E0F13] dark:text-white/45 dark:hover:text-white"
-                                    aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
-                                  >
-                                    {showPin ? (
-                                      <EyeOff className="h-3.5 w-3.5" />
-                                    ) : (
-                                      <Eye className="h-3.5 w-3.5" />
-                                    )}
-                                  </button>
-                                </div>
+                                <span className="font-mono-num text-[10px] text-[#0E0F13]/42 dark:text-white/42">
+                                  4-digit PIN
+                                </span>
+                              </div>
+                              <div className="relative">
+                                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0E0F13]/40 dark:text-white/40" />
+                                <input
+                                  id="jc-card-pin"
+                                  type={showPin ? 'text' : 'password'}
+                                  inputMode="numeric"
+                                  autoComplete="off"
+                                  maxLength={4}
+                                  value={cardPin}
+                                  onChange={(e) =>
+                                    setCardPin(
+                                      e.target.value.replace(/\D/g, '').slice(0, 4),
+                                    )
+                                  }
+                                  placeholder="••••"
+                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] pl-10 pr-11 text-[16px] tracking-[0.35em] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[14px]"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setShowPin((s) => !s)}
+                                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#0E0F13]/50 hover:bg-[#0E0F13]/[0.06] hover:text-[#0E0F13] dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
+                                  aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                                >
+                                  {showPin ? (
+                                    <EyeOff className="h-4 w-4" />
+                                  ) : (
+                                    <Eye className="h-4 w-4" />
+                                  )}
+                                </button>
                               </div>
                             </div>
                           </div>

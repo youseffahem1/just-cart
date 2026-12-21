@@ -15,7 +15,7 @@ export function Footer({
   onOpenCreateCategory,
 }: FooterProps) {
   return (
-    <footer className="mt-16 border-t border-[#0E0F13]/[0.08] bg-white/60 pb-28 pt-12 backdrop-blur-sm transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#0D0F14]/80 sm:mt-20 sm:pt-14">
+    <footer className="mt-16 border-t border-[#0E0F13]/[0.08] bg-white/85 pb-24 pt-12 transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#0D0F14] sm:mt-20 sm:pb-28 sm:pt-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">

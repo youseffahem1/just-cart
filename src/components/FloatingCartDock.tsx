@@ -34,25 +34,28 @@ export const FloatingCartDock = forwardRef<HTMLDivElement, FloatingCartDockProps
     useEffect(() => {
       if (pulseSignal === 0) return
       controls.start({
-        scale: [1, 1.07, 0.97, 1],
-        y: [0, -5, 0],
-        transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
+        scale: [1, 1.06, 0.98, 1],
+        y: [0, -4, 0],
+        transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
       })
     }, [pulseSignal, controls])
 
     const visibleThumbs = items.slice(0, 4)
     const overflowCount = Math.max(0, items.length - 4)
+    const hasActivity = totalCount > 0 || compareCount > 0
 
     return (
-      <div className="pointer-events-none fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-40 w-fit max-w-[calc(100vw-20px)] -translate-x-1/2">
+      <div
+        className={`pointer-events-none fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-40 w-fit max-w-[calc(100vw-20px)] -translate-x-1/2 transition-all duration-300 ${
+          hasActivity
+            ? 'translate-y-0 opacity-100'
+            : 'pointer-events-none translate-y-24 opacity-0 sm:translate-y-0 sm:opacity-100'
+        }`}
+      >
         <motion.div
           ref={ref}
           animate={controls}
-          initial={{ y: 80, opacity: 0 }}
-          whileInView={{ y: 0, opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          className="carbon-glass pointer-events-auto flex items-center gap-2 rounded-full border border-white/12 p-1.5 pl-2 text-white shadow-[0_24px_55px_-12px_rgba(14,15,19,0.55)] dark:border-white/18 dark:shadow-[0_24px_60px_-10px_rgba(0,0,0,0.85)] sm:gap-3 sm:pl-3"
+          className="carbon-glass pointer-events-auto flex items-center gap-2 rounded-full border border-white/14 p-1.5 pl-2 text-white shadow-[0_20px_50px_-12px_rgba(14,15,19,0.55)] dark:border-white/18 dark:shadow-[0_24px_55px_-10px_rgba(0,0,0,0.85)] sm:gap-3 sm:pl-3"
         >
           {/* Thumbnails Stack or Bag Icon */}
           <button
@@ -66,10 +69,10 @@ export const FloatingCartDock = forwardRef<HTMLDivElement, FloatingCartDockProps
                   {visibleThumbs.map((item, idx) => (
                     <motion.div
                       key={`${item.product.id}-${item.selectedColor.name}`}
-                      initial={{ scale: 0, opacity: 0, x: -8 }}
-                      animate={{ scale: 1, opacity: 1, x: 0 }}
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                      transition={{ duration: 0.2 }}
                       className={`h-8 w-8 overflow-hidden rounded-full border-2 border-[#0E0F13] bg-[#F4F4F1] shadow-sm dark:border-[#171921] sm:h-9 sm:w-9 ${
                         idx >= 2 ? 'hidden sm:block' : 'block'
                       }`}
@@ -103,7 +106,7 @@ export const FloatingCartDock = forwardRef<HTMLDivElement, FloatingCartDockProps
                   {totalCount}
                 </span>
               </div>
-              <p className="font-mono-num truncate text-[10.5px] text-white/62 sm:text-[11px]">
+              <p className="font-mono-num truncate text-[10.5px] text-white/65 sm:text-[11px]">
                 {totalCount > 0 ? formatPrice(subtotal) : 'Ready to shop'}
               </p>
             </div>
@@ -113,10 +116,10 @@ export const FloatingCartDock = forwardRef<HTMLDivElement, FloatingCartDockProps
           <AnimatePresence>
             {compareCount > 0 && (
               <motion.button
-                initial={{ width: 0, opacity: 0, scale: 0.85 }}
-                animate={{ width: 'auto', opacity: 1, scale: 1 }}
-                exit={{ width: 0, opacity: 0, scale: 0.85 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: 'auto', opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
                 onClick={onOpenCompare}
                 className="flex shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-white/15 bg-white/10 px-2.5 py-2 text-[11.5px] font-medium text-white transition-colors hover:bg-white/20 sm:px-3 sm:text-[12px]"
                 aria-label={`Compare ${compareCount} items`}
@@ -130,32 +133,27 @@ export const FloatingCartDock = forwardRef<HTMLDivElement, FloatingCartDockProps
             )}
           </AnimatePresence>
 
-          {/* Divider */}
           <span className="hidden h-6 w-px bg-white/12 sm:block" />
 
-          {/* Quick Upload Button (hidden on narrow mobile since Navbar has Upload) */}
-          <motion.button
-            whileHover={{ scale: 1.06 }}
-            whileTap={{ scale: 0.92 }}
+          {/* Quick Upload Button (desktop only) */}
+          <button
             onClick={onOpenUpload}
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 sm:flex"
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 active:scale-90 sm:flex"
             title="Upload Goods"
             aria-label="Upload new product"
           >
             <Plus className="h-4 w-4 stroke-[2.2]" />
-          </motion.button>
+          </button>
 
           {/* Open Cart CTA */}
-          <motion.button
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.95 }}
+          <button
             onClick={onOpenCart}
-            className="flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0E0F13] shadow-sm transition-colors hover:bg-[#F0EFEA] sm:gap-1.5 sm:px-4 sm:text-[12.5px]"
+            className="flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0E0F13] shadow-sm transition-colors hover:bg-[#F0EFEA] active:scale-95 sm:gap-1.5 sm:px-4 sm:text-[12.5px]"
           >
             <span className="whitespace-nowrap sm:hidden">Cart</span>
             <span className="hidden whitespace-nowrap sm:inline">Open Cart</span>
             <ArrowRight className="h-3.5 w-3.5" />
-          </motion.button>
+          </button>
         </motion.div>
       </div>
     )
