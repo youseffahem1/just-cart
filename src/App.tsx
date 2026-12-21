@@ -1,0 +1,503 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
+import { CheckCircle2, PackageSearch, Plus } from 'lucide-react'
+import { CATEGORY_MAP, INITIAL_PRODUCTS } from './data/catalog'
+import {
+  CartItem,
+  CategoryId,
+  FlyingItem,
+  Product,
+  ProductColor,
+  SortOption,
+} from './types/store'
+import { Navbar } from './components/Navbar'
+import { HeroSpotlight } from './components/HeroSpotlight'
+import { FilterBar } from './components/FilterBar'
+import { ProductCard } from './components/ProductCard'
+import { FlyingItemOverlay } from './components/FlyingItemOverlay'
+import { FloatingCartDock } from './components/FloatingCartDock'
+import { ProductModal } from './components/ProductModal'
+import { UploadStudioModal } from './components/UploadStudioModal'
+import { CartDrawer } from './components/CartDrawer'
+import { CompareDrawer } from './components/CompareDrawer'
+import { Footer } from './components/Footer'
+
+const PRODUCTS_STORAGE_KEY = 'just_cart_products_v1'
+const CART_STORAGE_KEY = 'just_cart_bag_v1'
+
+function loadProducts(): Product[] {
+  try {
+    const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY)
+    if (!raw) return INITIAL_PRODUCTS
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed as Product[]
+  } catch {
+    // ignore storage errors
+  }
+  return INITIAL_PRODUCTS
+}
+
+function loadCart(): CartItem[] {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed as CartItem[]
+  } catch {
+    // ignore storage errors
+  }
+  return []
+}
+
+interface ToastMessage {
+  id: number
+  text: string
+}
+
+export default function App() {
+  const [products, setProducts] = useState<Product[]>(loadProducts)
+  const [cart, setCart] = useState<CartItem[]>(loadCart)
+  const [activeCategory, setActiveCategory] = useState<CategoryId>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState<SortOption>('featured')
+
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
+  const [isUploadOpen, setIsUploadOpen] = useState(false)
+  const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isCompareOpen, setIsCompareOpen] = useState(false)
+  const [compareIds, setCompareIds] = useState<string[]>([])
+
+  const [flyingItems, setFlyingItems] = useState<FlyingItem[]>([])
+  const [dockPulse, setDockPulse] = useState(0)
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+
+  const catalogRef = useRef<HTMLElement | null>(null)
+  const dockRef = useRef<HTMLDivElement | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+
+  // Persist catalog
+  useEffect(() => {
+    try {
+      localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products))
+    } catch {
+      // ignore quota errors gracefully
+    }
+  }, [products])
+
+  // Persist cart
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
+    } catch {
+      // ignore quota errors gracefully
+    }
+  }, [cart])
+
+  const showToast = useCallback((text: string) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    setToast({ id: Date.now(), text })
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2800)
+  }, [])
+
+  const scrollToCatalog = useCallback(() => {
+    catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  const handleSelectCategory = useCallback(
+    (id: CategoryId, shouldScroll = false) => {
+      setActiveCategory(id)
+      if (shouldScroll) {
+        window.setTimeout(scrollToCatalog, 40)
+      }
+    },
+    [scrollToCatalog],
+  )
+
+  const launchFlyingItem = useCallback((image: string, sourceEl: HTMLElement | null) => {
+    const dockEl = dockRef.current
+    if (!sourceEl || !dockEl) {
+      setDockPulse((n) => n + 1)
+      return
+    }
+    const startRect = sourceEl.getBoundingClientRect()
+    const endRect = dockEl.getBoundingClientRect()
+    const id = `fly-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    setFlyingItems((prev) => [
+      ...prev,
+      {
+        id,
+        image,
+        startX: startRect.left + startRect.width / 2,
+        startY: startRect.top + startRect.height / 2,
+        endX: endRect.left + 32,
+        endY: endRect.top + endRect.height / 2,
+      },
+    ])
+  }, [])
+
+  const handleFlyingComplete = useCallback((id: string) => {
+    setFlyingItems((prev) => prev.filter((item) => item.id !== id))
+    setDockPulse((n) => n + 1)
+  }, [])
+
+  const handleAddToCart = useCallback(
+    (
+      product: Product,
+      color?: ProductColor,
+      quantity = 1,
+      sourceEl: HTMLElement | null = null,
+    ) => {
+      const chosenColor = color ?? product.colors[0] ?? { name: 'Standard', hex: '#0E0F13' }
+      setCart((prev) => {
+        const existingIdx = prev.findIndex(
+          (i) =>
+            i.product.id === product.id &&
+            i.selectedColor.name === chosenColor.name,
+        )
+        if (existingIdx >= 0) {
+          const next = [...prev]
+          next[existingIdx] = {
+            ...next[existingIdx],
+            quantity: next[existingIdx].quantity + quantity,
+          }
+          return next
+        }
+        return [...prev, { product, quantity, selectedColor: chosenColor }]
+      })
+      launchFlyingItem(product.image, sourceEl)
+      showToast(`Added ${product.name} to Just Cart`)
+    },
+    [launchFlyingItem, showToast],
+  )
+
+  const handleUpdateQty = useCallback(
+    (productId: string, colorName: string, delta: number) => {
+      setCart((prev) =>
+        prev
+          .map((item) =>
+            item.product.id === productId && item.selectedColor.name === colorName
+              ? { ...item, quantity: item.quantity + delta }
+              : item,
+          )
+          .filter((item) => item.quantity > 0),
+      )
+    },
+    [],
+  )
+
+  const handleRemoveCartItem = useCallback((productId: string, colorName: string) => {
+    setCart((prev) =>
+      prev.filter(
+        (item) =>
+          !(item.product.id === productId && item.selectedColor.name === colorName),
+      ),
+    )
+  }, [])
+
+  const handleClearCart = useCallback(() => {
+    setCart([])
+  }, [])
+
+  const handleToggleCompare = useCallback(
+    (product: Product) => {
+      setCompareIds((prev) => {
+        if (prev.includes(product.id)) {
+          return prev.filter((id) => id !== product.id)
+        }
+        if (prev.length >= 3) {
+          showToast('Compare up to 3 items at a time')
+          return prev
+        }
+        showToast(`Added ${product.name} to Compare`)
+        return [...prev, product.id]
+      })
+    },
+    [showToast],
+  )
+
+  const handlePublishProduct = useCallback(
+    (newProduct: Product) => {
+      setProducts((prev) => [newProduct, ...prev])
+      setActiveCategory('all')
+      setSortBy('newest')
+      showToast(`Published "${newProduct.name}" to storefront`)
+      window.setTimeout(scrollToCatalog, 160)
+    },
+    [scrollToCatalog, showToast],
+  )
+
+  const handleDeleteProduct = useCallback(
+    (productId: string) => {
+      setProducts((prev) => prev.filter((p) => p.id !== productId))
+      setCart((prev) => prev.filter((i) => i.product.id !== productId))
+      setCompareIds((prev) => prev.filter((id) => id !== productId))
+      showToast('Listing removed from inventory')
+    },
+    [showToast],
+  )
+
+  const handleResetCatalog = useCallback(() => {
+    setProducts(INITIAL_PRODUCTS)
+    showToast('Demo catalog restored')
+  }, [showToast])
+
+  // Computed counts per category
+  const categoryCounts = useMemo(() => {
+    const counts: Record<CategoryId, number> = {
+      all: products.length,
+      'phones-accessories': 0,
+      cars: 0,
+      laptops: 0,
+      televisions: 0,
+    }
+    products.forEach((p) => {
+      counts[p.category] = (counts[p.category] ?? 0) + 1
+    })
+    return counts
+  }, [products])
+
+  // Filtered & sorted catalog
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const list = products.filter((p) => {
+      if (activeCategory !== 'all' && p.category !== activeCategory) return false
+      if (!q) return true
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q) ||
+        p.tagline.toLowerCase().includes(q) ||
+        p.specs.some((s) => s.toLowerCase().includes(q)) ||
+        CATEGORY_MAP[p.category].label.toLowerCase().includes(q)
+      )
+    })
+
+    if (sortBy === 'price-asc') {
+      return [...list].sort((a, b) => a.price - b.price)
+    }
+    if (sortBy === 'price-desc') {
+      return [...list].sort((a, b) => b.price - a.price)
+    }
+    if (sortBy === 'newest') {
+      return [...list].sort((a, b) => b.createdAt - a.createdAt)
+    }
+    return list
+  }, [products, activeCategory, searchQuery, sortBy])
+
+  const comparedProducts = useMemo(
+    () => products.filter((p) => compareIds.includes(p.id)),
+    [products, compareIds],
+  )
+
+  const cartCount = useMemo(
+    () => cart.reduce((sum, item) => sum + item.quantity, 0),
+    [cart],
+  )
+
+  const cartSubtotal = useMemo(
+    () => cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0),
+    [cart],
+  )
+
+  const currentCatMeta = CATEGORY_MAP[activeCategory]
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#F7F7F5] text-[#0E0F13]">
+        <Navbar
+          activeCategory={activeCategory}
+          onSelectCategory={handleSelectCategory}
+          cartCount={cartCount}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenUpload={() => setIsUploadOpen(true)}
+        />
+
+        <main>
+          <HeroSpotlight
+            products={products}
+            activeCategory={activeCategory}
+            onExplore={scrollToCatalog}
+            onOpenUpload={() => setIsUploadOpen(true)}
+            onQuickAdd={(product, sourceEl) =>
+              handleAddToCart(product, product.colors[0], 1, sourceEl)
+            }
+            onOpenProduct={(product) => setSelectedProduct(product)}
+          />
+
+          {/* Catalog Section */}
+          <section
+            ref={catalogRef}
+            id="catalog"
+            className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-18 lg:px-8"
+          >
+            {/* Section Heading */}
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0E0F13]/45">
+                  Live Storefront
+                </p>
+                <h2 className="mt-1.5 text-[32px] font-semibold tracking-[-0.03em] text-[#0E0F13] sm:text-[38px]">
+                  {currentCatMeta.label}
+                  <span className="font-editorial ml-2 font-normal italic text-[#0E0F13]/52">
+                    ({filteredProducts.length})
+                  </span>
+                </h2>
+                <p className="mt-1 max-w-xl text-[14.5px] text-[#0E0F13]/58">
+                  {currentCatMeta.description}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setIsUploadOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] shadow-xs transition-colors hover:border-[#0E0F13]/30 hover:bg-[#0E0F13] hover:text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Your Listing</span>
+              </button>
+            </div>
+
+            {/* Glass Filter Bar */}
+            <FilterBar
+              activeCategory={activeCategory}
+              onSelectCategory={(id) => setActiveCategory(id)}
+              categoryCounts={categoryCounts}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+            />
+
+            {/* Product Grid */}
+            {filteredProducts.length === 0 ? (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-10 flex flex-col items-center justify-center rounded-[28px] border border-dashed border-[#0E0F13]/16 bg-white/70 py-20 text-center"
+              >
+                <PackageSearch className="h-10 w-10 text-[#0E0F13]/35" />
+                <h3 className="mt-3 text-[17px] font-semibold text-[#0E0F13]">
+                  No matching goods found
+                </h3>
+                <p className="mt-1 text-[13.5px] text-[#0E0F13]/55">
+                  Try clearing your search filter or upload a new listing right now.
+                </p>
+                <div className="mt-5 flex gap-2.5">
+                  <button
+                    onClick={() => {
+                      setSearchQuery('')
+                      setActiveCategory('all')
+                    }}
+                    className="rounded-full border border-[#0E0F13]/14 bg-white px-5 py-2 text-[13px] font-semibold text-[#0E0F13]"
+                  >
+                    Reset Filters
+                  </button>
+                  <button
+                    onClick={() => setIsUploadOpen(true)}
+                    className="rounded-full bg-[#0E0F13] px-5 py-2 text-[13px] font-semibold text-white"
+                  >
+                    + Upload Goods
+                  </button>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                layout
+                className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              >
+                <AnimatePresence mode="popLayout">
+                  {filteredProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onAddToCart={(p, el) =>
+                        handleAddToCart(p, p.colors[0], 1, el)
+                      }
+                      onQuickView={(p) => setSelectedProduct(p)}
+                      isCompared={compareIds.includes(product.id)}
+                      onToggleCompare={handleToggleCompare}
+                    />
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            )}
+          </section>
+        </main>
+
+        <Footer
+          onSelectCategory={handleSelectCategory}
+          onOpenUpload={() => setIsUploadOpen(true)}
+        />
+
+        {/* Signature Dynamic Island Floating Cart Dock */}
+        <FloatingCartDock
+          ref={dockRef}
+          items={cart}
+          totalCount={cartCount}
+          subtotal={cartSubtotal}
+          compareCount={compareIds.length}
+          pulseSignal={dockPulse}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenUpload={() => setIsUploadOpen(true)}
+          onOpenCompare={() => setIsCompareOpen(true)}
+        />
+
+        {/* Flying Parabolic Thumbnail Layer */}
+        <FlyingItemOverlay
+          items={flyingItems}
+          onComplete={handleFlyingComplete}
+        />
+
+        {/* Modals & Drawers */}
+        <ProductModal
+          product={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+          onAddToCart={(product, color, qty, sourceEl) =>
+            handleAddToCart(product, color, qty, sourceEl)
+          }
+        />
+
+        <UploadStudioModal
+          isOpen={isUploadOpen}
+          onClose={() => setIsUploadOpen(false)}
+          products={products}
+          onPublishProduct={handlePublishProduct}
+          onDeleteProduct={handleDeleteProduct}
+          onResetCatalog={handleResetCatalog}
+        />
+
+        <CartDrawer
+          isOpen={isCartOpen}
+          onClose={() => setIsCartOpen(false)}
+          items={cart}
+          onUpdateQty={handleUpdateQty}
+          onRemoveItem={handleRemoveCartItem}
+          onClearCart={handleClearCart}
+        />
+
+        <CompareDrawer
+          isOpen={isCompareOpen}
+          onClose={() => setIsCompareOpen(false)}
+          products={comparedProducts}
+          onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+          onAddToCart={(p, el) => handleAddToCart(p, p.colors[0], 1, el)}
+        />
+
+        {/* Sleek Top Toast Notification */}
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, y: -18, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              className="pointer-events-none fixed left-1/2 top-20 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0E0F13]/92 px-4 py-2 text-[12.5px] font-medium text-white shadow-xl backdrop-blur-xl"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="whitespace-nowrap">{toast.text}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  )
+}
