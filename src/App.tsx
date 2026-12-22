@@ -114,6 +114,7 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>(loadCart)
   const [activeCategory, setActiveCategory] = useState<string>('all')
   const [activeSubcategory, setActiveSubcategory] = useState<string>('all')
+  const [priceRange, setPriceRange] = useState<'all' | 'under-500' | '500-2000' | '2000-plus'>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('featured')
 
@@ -415,6 +416,9 @@ export default function App() {
       ) {
         return false
       }
+      if (priceRange === 'under-500' && p.price >= 500) return false
+      if (priceRange === '500-2000' && (p.price < 500 || p.price > 2000)) return false
+      if (priceRange === '2000-plus' && p.price <= 2000) return false
       if (!q) return true
       const catLabel = getCategoryMeta(categories, p.category).label.toLowerCase()
       return (
@@ -431,7 +435,7 @@ export default function App() {
     if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price)
     if (sortBy === 'newest') return [...list].sort((a, b) => b.createdAt - a.createdAt)
     return list
-  }, [products, categories, activeCategory, activeSubcategory, searchQuery, sortBy])
+  }, [products, categories, activeCategory, activeSubcategory, priceRange, searchQuery, sortBy])
 
   const comparedProducts = useMemo(
     () => products.filter((p) => compareIds.includes(p.id)),
@@ -527,6 +531,15 @@ export default function App() {
               onSelectCategory={(id) => handleSelectCategory(id, false)}
               activeSubcategory={activeSubcategory}
               onSelectSubcategory={setActiveSubcategory}
+              priceRange={priceRange}
+              onPriceRangeChange={setPriceRange}
+              onResetAll={() => {
+                setSearchQuery('')
+                setActiveCategory('all')
+                setActiveSubcategory('all')
+                setPriceRange('all')
+                setSortBy('featured')
+              }}
               categoryCounts={categoryCounts}
               subcategoryCounts={subcategoryCounts}
               searchQuery={searchQuery}
@@ -554,6 +567,7 @@ export default function App() {
                       setSearchQuery('')
                       setActiveCategory('all')
                       setActiveSubcategory('all')
+                      setPriceRange('all')
                     }}
                     className="rounded-full border border-[#0E0F13]/14 bg-white px-5 py-2 text-[13px] font-semibold text-[#0E0F13] dark:border-white/14 dark:bg-white/[0.08] dark:text-white"
                   >

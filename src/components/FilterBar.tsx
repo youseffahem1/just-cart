@@ -1,7 +1,20 @@
+import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpDown, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
 import { ALL_CATEGORY_META, getCategoryMeta } from '../data/catalog'
 import { CategoryMeta, SortOption } from '../types/store'
+
+export type PriceRangeFilter = 'all' | 'under-500' | '500-2000' | '2000-plus'
 
 interface FilterBarProps {
   categories: CategoryMeta[]
@@ -9,6 +22,9 @@ interface FilterBarProps {
   onSelectCategory: (id: string) => void
   activeSubcategory: string
   onSelectSubcategory: (sub: string) => void
+  priceRange: PriceRangeFilter
+  onPriceRangeChange: (range: PriceRangeFilter) => void
+  onResetAll: () => void
   categoryCounts: Record<string, number>
   subcategoryCounts: Record<string, number>
   searchQuery: string
@@ -17,12 +33,22 @@ interface FilterBarProps {
   onSortChange: (sort: SortOption) => void
 }
 
+const PRICE_RANGE_OPTIONS: { id: PriceRangeFilter; label: string }[] = [
+  { id: 'all', label: 'Any Price' },
+  { id: 'under-500', label: 'Under $500' },
+  { id: '500-2000', label: '$500 – $2,000' },
+  { id: '2000-plus', label: '$2,000+' },
+]
+
 export function FilterBar({
   categories,
   activeCategory,
   onSelectCategory,
   activeSubcategory,
   onSelectSubcategory,
+  priceRange,
+  onPriceRangeChange,
+  onResetAll,
   categoryCounts,
   subcategoryCounts,
   searchQuery,
@@ -30,53 +56,75 @@ export function FilterBar({
   sortBy,
   onSortChange,
 }: FilterBarProps) {
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
+  const mobileSearchRef = useRef<HTMLInputElement | null>(null)
+  const desktopSearchRef = useRef<HTMLInputElement | null>(null)
+
   const allTabs = [ALL_CATEGORY_META, ...categories]
   const currentMeta = getCategoryMeta(categories, activeCategory)
   const showSubcategories =
     activeCategory !== 'all' && currentMeta.subcategories.length > 0
 
+  const activeFiltersCount =
+    (activeCategory !== 'all' ? 1 : 0) +
+    (activeSubcategory !== 'all' ? 1 : 0) +
+    (priceRange !== 'all' ? 1 : 0) +
+    (searchQuery.trim() ? 1 : 0)
+
+  const handleSearchAction = (ref: React.RefObject<HTMLInputElement | null>) => {
+    ref.current?.focus()
+  }
+
   return (
     <div className="space-y-2">
       {/* ===== Mobile SHEIN-style compact header bar ===== */}
       <div className="space-y-2 sm:hidden">
-        {/* 1. Search bar */}
+        {/* 1. Sleek Pill Search Bar */}
         <div className="relative">
           <input
+            ref={mobileSearchRef}
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search phones, cars, watches, TVs..."
-            className="h-10 w-full rounded-full border-[1.5px] border-[#0E0F13] bg-white pl-4 pr-20 text-[15px] leading-none text-[#0E0F13] placeholder:text-[#0E0F13]/42 focus:outline-none dark:border-white/75 dark:bg-[#13151B] dark:text-white dark:placeholder:text-white/42"
+            className="h-10 w-full rounded-full border-[1.5px] border-[#0E0F13]/85 bg-white pl-4 pr-20 text-[15px] leading-none text-[#0E0F13] shadow-[0_2px_10px_rgba(14,15,19,0.04)] placeholder:text-[#0E0F13]/42 focus:border-[#0E0F13] focus:outline-none dark:border-white/65 dark:bg-[#13151B] dark:text-white dark:placeholder:text-white/42"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/50 dark:text-white/55"
+              className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/50 hover:text-[#0E0F13] dark:text-white/55 dark:hover:text-white"
               aria-label="Clear search"
             >
               <X className="h-4 w-4" />
             </button>
           )}
-          <span className="pointer-events-none absolute right-1 top-1/2 flex h-8 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]">
+          <button
+            type="button"
+            onClick={() => handleSearchAction(mobileSearchRef)}
+            aria-label="Focus search"
+            className="absolute right-1 top-1/2 flex h-8 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#0E0F13] text-white transition-transform active:scale-95 dark:bg-white dark:text-[#090A0D]"
+          >
             <Search className="h-4 w-4" />
-          </span>
+          </button>
         </div>
 
-        {/* 2. Circular thumbnail categories strip (like SHEIN) */}
-        <div className="no-scrollbar flex items-start gap-3 overflow-x-auto px-0.5 py-1">
+        {/* 2. Circular Thumbnail Categories Strip */}
+        <div className="no-scrollbar flex items-start gap-2.5 overflow-x-auto px-0.5 py-1">
           {allTabs.map((cat) => {
             const isActive = activeCategory === cat.id
             const thumb = cat.presetImage ?? '/images/phone-flagship.jpg'
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => onSelectCategory(cat.id)}
-                className="flex w-[60px] shrink-0 flex-col items-center gap-1 text-center"
+                className="flex w-[60px] shrink-0 flex-col items-center gap-1 text-center transition-transform active:scale-95"
               >
                 <span
-                  className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[#F4F4F1] p-0.5 transition-all dark:bg-[#EAEAE6] ${
+                  className={`relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[#F4F4F1] p-1 transition-all dark:bg-[#EAEAE6] ${
                     isActive
-                      ? 'ring-2 ring-[#0E0F13] ring-offset-2 ring-offset-[#F7F7F5] dark:ring-white dark:ring-offset-[#090A0D]'
+                      ? 'ring-2 ring-[#0E0F13] ring-offset-2 ring-offset-[#F7F7F5] shadow-sm dark:ring-white dark:ring-offset-[#090A0D]'
                       : 'ring-1 ring-black/10'
                   }`}
                 >
@@ -84,6 +132,7 @@ export function FilterBar({
                     src={thumb}
                     alt={cat.shortLabel}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full rounded-full object-contain"
                   />
                 </span>
@@ -101,66 +150,174 @@ export function FilterBar({
           })}
         </div>
 
-        {/* 3. Quick Sort Strip (Recommend ▾ | Newest | Price ⇅ | Filter) */}
-        <div className="flex items-center justify-between border-y border-[#0E0F13]/[0.07] bg-white/80 px-1 py-1.5 text-[12px] dark:border-white/[0.08] dark:bg-[#13151B]/90">
+        {/* 3. Quick Sort + Working Filter Bar (Recommend | Newest | Price ⇅ | Filter) */}
+        <div className="flex items-center justify-between rounded-xl border border-[#0E0F13]/[0.07] bg-white/95 px-2 py-1 text-[12px] shadow-xs dark:border-white/[0.08] dark:bg-[#13151B]">
           <button
+            type="button"
             onClick={() => onSortChange('featured')}
-            className={`flex items-center gap-1 px-1.5 py-1 ${
+            className={`flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${
               sortBy === 'featured'
                 ? 'font-bold text-[#0E0F13] dark:text-white'
-                : 'font-medium text-[#0E0F13]/62 dark:text-white/62'
+                : 'font-medium text-[#0E0F13]/60 dark:text-white/60'
             }`}
           >
             <span>Recommend</span>
-            <ChevronDown className="h-3 w-3" />
+            <ChevronDown className="h-3 w-3 opacity-70" />
           </button>
 
           <button
+            type="button"
             onClick={() => onSortChange('newest')}
-            className={`px-1.5 py-1 ${
+            className={`rounded-lg px-2 py-1.5 transition-colors ${
               sortBy === 'newest'
                 ? 'font-bold text-[#0E0F13] dark:text-white'
-                : 'font-medium text-[#0E0F13]/62 dark:text-white/62'
+                : 'font-medium text-[#0E0F13]/60 dark:text-white/60'
             }`}
           >
             Newest
           </button>
 
           <button
+            type="button"
             onClick={() =>
               onSortChange(sortBy === 'price-asc' ? 'price-desc' : 'price-asc')
             }
-            className={`flex items-center gap-1 px-1.5 py-1 ${
+            className={`flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${
               sortBy === 'price-asc' || sortBy === 'price-desc'
                 ? 'font-bold text-[#0E0F13] dark:text-white'
-                : 'font-medium text-[#0E0F13]/62 dark:text-white/62'
+                : 'font-medium text-[#0E0F13]/60 dark:text-white/60'
             }`}
           >
             <span>Price</span>
-            <ArrowUpDown className="h-3 w-3" />
+            {sortBy === 'price-asc' ? (
+              <ArrowUp className="h-3 w-3" />
+            ) : sortBy === 'price-desc' ? (
+              <ArrowDown className="h-3 w-3" />
+            ) : (
+              <ArrowUpDown className="h-3 w-3 opacity-70" />
+            )}
           </button>
 
           <button
-            onClick={() => {
-              if (activeCategory !== 'all') onSelectCategory('all')
-              else if (searchQuery) onSearchChange('')
-            }}
-            className="flex items-center gap-1 px-1.5 py-1 font-medium text-[#0E0F13]/72 dark:text-white/72"
+            type="button"
+            onClick={() => setFilterDrawerOpen((v) => !v)}
+            className={`flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${
+              filterDrawerOpen || activeFiltersCount > 0
+                ? 'bg-[#0E0F13] font-semibold text-white dark:bg-white dark:text-[#090A0D]'
+                : 'font-medium text-[#0E0F13]/75 dark:text-white/75'
+            }`}
           >
-            <span>{activeCategory === 'all' ? 'All' : 'Reset'}</span>
-            <SlidersHorizontal className="h-3 w-3" />
+            <span>Filter</span>
+            {activeFiltersCount > 0 ? (
+              <span className="font-mono-num flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F0462E] px-1 text-[9.5px] font-bold text-white">
+                {activeFiltersCount}
+              </span>
+            ) : (
+              <SlidersHorizontal className="h-3 w-3" />
+            )}
           </button>
         </div>
+
+        {/* Mobile Expandable Filter Panel (Category, Price Range, Reset) */}
+        <AnimatePresence initial={false}>
+          {filterDrawerOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-3.5 rounded-2xl border border-[#0E0F13]/[0.08] bg-white p-3.5 shadow-md dark:border-white/[0.1] dark:bg-[#13151B]">
+                <div>
+                  <p className="font-mono-num mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/50 dark:text-white/50">
+                    Price Range
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRICE_RANGE_OPTIONS.map((opt) => {
+                      const active = priceRange === opt.id
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => onPriceRangeChange(opt.id)}
+                          className={`rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                            active
+                              ? 'bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]'
+                              : 'bg-[#F4F4F1] text-[#0E0F13]/72 dark:bg-white/[0.08] dark:text-white/75'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-mono-num mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/50 dark:text-white/50">
+                    Category
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allTabs.map((cat) => {
+                      const active = activeCategory === cat.id
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => onSelectCategory(cat.id)}
+                          className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                            active
+                              ? 'bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]'
+                              : 'bg-[#F4F4F1] text-[#0E0F13]/72 dark:bg-white/[0.08] dark:text-white/75'
+                          }`}
+                        >
+                          {active && <Check className="h-3 w-3" />}
+                          <span>{cat.shortLabel === 'All' ? 'All Goods' : cat.label}</span>
+                          <span className="font-mono-num text-[10px] opacity-65">
+                            ({categoryCounts[cat.id] ?? 0})
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-[#0E0F13]/[0.06] pt-2.5 dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetAll()
+                      setFilterDrawerOpen(false)
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 px-3.5 py-1.5 text-[12px] font-semibold text-[#0E0F13]/75 dark:border-white/14 dark:text-white/75"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilterDrawerOpen(false)}
+                    className="rounded-full bg-[#0E0F13] px-5 py-1.5 text-[12px] font-semibold text-white dark:bg-white dark:text-[#090A0D]"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* ===== Desktop / Tablet Glass Filter Bar ===== */}
       <div className="studio-glass hidden flex-col gap-3 rounded-[24px] border border-[#0E0F13]/[0.07] p-3 shadow-[0_6px_24px_rgba(14,15,19,0.035)] dark:border-white/[0.08] dark:shadow-none sm:flex xl:flex-row xl:items-start xl:justify-between xl:p-2.5">
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="isolate flex flex-wrap items-center gap-1">
           {allTabs.map((cat) => {
             const isActive = activeCategory === cat.id
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => onSelectCategory(cat.id)}
                 className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold transition-colors ${
                   isActive
@@ -180,7 +337,7 @@ export function FilterBar({
                     src={cat.presetImage}
                     alt=""
                     loading="lazy"
-                    className="-ml-1.5 h-6 w-6 shrink-0 rounded-full bg-[#F4F4F1] object-cover ring-1 ring-black/5"
+                    className="-ml-1.5 h-6 w-6 shrink-0 rounded-full bg-[#F4F4F1] object-contain ring-1 ring-black/5"
                   />
                 )}
                 <span>{cat.shortLabel === 'All' ? 'All Goods' : cat.label}</span>
@@ -201,6 +358,7 @@ export function FilterBar({
         <div className="flex shrink-0 items-center gap-2">
           <div className="relative w-52">
             <input
+              ref={desktopSearchRef}
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -209,6 +367,7 @@ export function FilterBar({
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => onSearchChange('')}
                 className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/45 hover:text-[#0E0F13] dark:text-white/50 dark:hover:text-white"
                 aria-label="Clear search"
@@ -216,9 +375,14 @@ export function FilterBar({
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
-            <span className="pointer-events-none absolute right-1 top-1/2 flex h-8 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]">
+            <button
+              type="button"
+              onClick={() => handleSearchAction(desktopSearchRef)}
+              aria-label="Focus search"
+              className="absolute right-1 top-1/2 flex h-8 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]"
+            >
               <Search className="h-4 w-4" />
-            </span>
+            </button>
           </div>
 
           <div className="relative flex items-center">
@@ -252,6 +416,7 @@ export function FilterBar({
           >
             <div className="no-scrollbar isolate flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-xl border border-[#0E0F13]/[0.06] bg-white/85 px-2.5 py-1.5 dark:border-white/[0.08] dark:bg-[#13151B]/90 sm:flex-wrap sm:overflow-visible sm:rounded-2xl sm:px-3 sm:py-2">
               <button
+                type="button"
                 onClick={() => onSelectSubcategory('all')}
                 className={`relative shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors sm:px-3 sm:text-[12px] ${
                   activeSubcategory === 'all'
@@ -276,6 +441,7 @@ export function FilterBar({
                 return (
                   <button
                     key={sub}
+                    type="button"
                     onClick={() => onSelectSubcategory(sub)}
                     className={`relative flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
                       isSelected
