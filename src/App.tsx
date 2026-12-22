@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
+import {
+  AnimatePresence,
+  motion,
+  MotionConfig,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from 'framer-motion'
 import { CheckCircle2, PackageSearch, Plus } from 'lucide-react'
 import { getCategoryMeta, INITIAL_CATEGORIES, INITIAL_PRODUCTS } from './data/catalog'
 import {
@@ -132,6 +140,12 @@ export default function App() {
   const catalogRef = useRef<HTMLElement | null>(null)
   const dockRef = useRef<HTMLDivElement | null>(null)
   const toastTimerRef = useRef<number | null>(null)
+
+  // Silky GPU scroll-velocity skew on product grid (no layout thrashing)
+  const { scrollY } = useScroll()
+  const scrollVelocity = useVelocity(scrollY)
+  const rawSkew = useTransform(scrollVelocity, [-1800, 0, 1800], [-2.2, 0, 2.2])
+  const smoothSkew = useSpring(rawSkew, { stiffness: 260, damping: 28, mass: 0.5 })
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -646,13 +660,17 @@ export default function App() {
                 </div>
               </motion.div>
             ) : (
-              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              <motion.div
+                style={{ skewY: smoothSkew, willChange: 'transform' }}
+                className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
+              >
                 <AnimatePresence>
-                  {filteredProducts.map((product) => (
+                  {filteredProducts.map((product, index) => (
                     <ProductCard
                       key={product.id}
                       product={product}
                       categories={categories}
+                      index={index}
                       onAddToCart={(p, el) =>
                         handleAddToCart(p, p.colors[0], 1, el)
                       }
@@ -662,7 +680,7 @@ export default function App() {
                     />
                   ))}
                 </AnimatePresence>
-              </div>
+              </motion.div>
             )}
           </section>
         </main>

@@ -7,6 +7,7 @@ import { CategoryMeta, Product } from '../types/store'
 interface ProductCardProps {
   product: Product
   categories: CategoryMeta[]
+  index?: number
   onAddToCart: (product: Product, sourceEl: HTMLElement | null) => void
   onQuickView: (product: Product) => void
   isCompared?: boolean
@@ -19,6 +20,7 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
     {
       product,
       categories,
+      index = 0,
       onAddToCart,
       onQuickView,
       isCompared = false,
@@ -29,14 +31,30 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
   ) {
     const imgRef = useRef<HTMLImageElement | null>(null)
     const catMeta = getCategoryMeta(categories, product.category)
+    const initialTilt = index % 2 === 0 ? -2.2 : 2.2
 
     return (
       <motion.article
         ref={ref}
-        initial={isPreview ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96 }}
-        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        initial={
+          isPreview
+            ? false
+            : { opacity: 0, y: 22, scale: 0.95, rotate: initialTilt }
+        }
+        whileInView={
+          isPreview
+            ? undefined
+            : { opacity: 1, y: 0, scale: 1, rotate: 0 }
+        }
+        animate={isPreview ? { opacity: 1, y: 0, scale: 1, rotate: 0 } : undefined}
+        viewport={isPreview ? undefined : { once: true, amount: 0.08 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        transition={{
+          duration: 0.42,
+          delay: isPreview ? 0 : Math.min((index % 4) * 0.04, 0.14),
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        style={{ willChange: 'transform, opacity' }}
         className="group relative flex flex-col overflow-hidden rounded-[10px] border border-[#0E0F13]/[0.06] bg-white shadow-[0_1px_6px_rgba(14,15,19,0.04)] transition-shadow duration-300 hover:shadow-[0_18px_40px_-14px_rgba(14,15,19,0.12)] dark:border-white/[0.08] dark:bg-[#13151B] dark:shadow-none sm:rounded-[26px] sm:p-3.5"
       >
         {/* Image */}
