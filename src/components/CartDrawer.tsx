@@ -392,7 +392,7 @@ export function CartDrawer({
                                 value={promoInput}
                                 onChange={(e) => setPromoInput(e.target.value)}
                                 placeholder="Promo code (try JUST10)"
-                                className="h-11 w-full rounded-full border border-[#0E0F13]/12 bg-[#F7F7F5] pl-9 pr-3 text-[16px] uppercase placeholder:normal-case focus:border-[#0E0F13]/35 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/40 dark:focus:border-white/30 sm:h-10 sm:text-[12.5px]"
+                                className="h-11 w-full rounded-full border border-[#0E0F13]/12 bg-[#F7F7F5] pl-9 pr-3 text-[16px] uppercase text-[#0E0F13] placeholder:normal-case focus:border-[#0E0F13]/35 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/40 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:h-10 sm:text-[12.5px]"
                               />
                             </div>
                             <button
@@ -438,7 +438,7 @@ export function CartDrawer({
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Alex Morgan"
-                        className="h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                        className="h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[13.5px]"
                       />
                     </div>
                     <div>
@@ -450,7 +450,7 @@ export function CartDrawer({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="alex@example.com"
-                        className="h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                        className="h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[13.5px]"
                       />
                     </div>
                     <div>
@@ -462,7 +462,7 @@ export function CartDrawer({
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         placeholder="Street, Apartment, City"
-                        className="w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 py-2.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                        className="w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 py-2.5 text-[16px] text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[13.5px]"
                       />
                     </div>
 
@@ -574,7 +574,7 @@ export function CartDrawer({
                                 value={cardHolder}
                                 onChange={(e) => setCardHolder(e.target.value)}
                                 placeholder="Name on card"
-                                className="h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                                className="h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[13.5px]"
                               />
                             </div>
 
@@ -598,7 +598,7 @@ export function CartDrawer({
                                     setCardNumber(formatCardNumberInput(e.target.value))
                                   }
                                   placeholder="4532 1234 5678 9012"
-                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] pl-10 pr-3.5 text-[16px] tracking-wider focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] pl-10 pr-3.5 text-[16px] tracking-wider text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[13.5px]"
                                 />
                               </div>
                             </div>
@@ -623,7 +623,7 @@ export function CartDrawer({
                                     setCardExpiry(formatExpiryInput(e.target.value))
                                   }
                                   placeholder="MM/YY"
-                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[13.5px]"
                                 />
                               </div>
 
@@ -645,7 +645,7 @@ export function CartDrawer({
                                     setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))
                                   }
                                   placeholder="123"
-                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[13.5px]"
+                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] px-3.5 text-[16px] text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[13.5px]"
                                 />
                               </div>
                             </div>
@@ -677,7 +677,7 @@ export function CartDrawer({
                                     )
                                   }
                                   placeholder="••••"
-                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] pl-10 pr-11 text-[16px] tracking-[0.35em] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 sm:text-[14px]"
+                                  className="font-mono-num h-11 w-full rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] pl-10 pr-11 text-[16px] tracking-[0.35em] text-[#0E0F13] focus:border-[#0E0F13]/40 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0B0D12] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:text-[14px]"
                                 />
                                 <button
                                   type="button"
