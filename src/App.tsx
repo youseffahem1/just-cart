@@ -466,34 +466,36 @@ export default function App() {
         />
 
         <main>
-          <HeroSpotlight
-            categories={categories}
-            products={products}
-            activeCategory={activeCategory}
-            onExplore={scrollToCatalog}
-            onOpenUpload={() => openStudio('upload')}
-            onQuickAdd={(product, sourceEl) =>
-              handleAddToCart(product, product.colors[0], 1, sourceEl)
-            }
-            onOpenProduct={(product) => setSelectedProduct(product)}
-          />
+          <div className="hidden sm:block">
+            <HeroSpotlight
+              categories={categories}
+              products={products}
+              activeCategory={activeCategory}
+              onExplore={scrollToCatalog}
+              onOpenUpload={() => openStudio('upload')}
+              onQuickAdd={(product, sourceEl) =>
+                handleAddToCart(product, product.colors[0], 1, sourceEl)
+              }
+              onOpenProduct={(product) => setSelectedProduct(product)}
+            />
 
-          {/* Interactive Category Worlds Explorer */}
-          <CategoryWorlds
-            categories={categories}
-            products={products}
-            activeCategory={activeCategory}
-            onSelectCategory={(id) => handleSelectCategory(id, true)}
-            onCreateCategory={() => openStudio('categories')}
-          />
+            {/* Interactive Category Worlds Explorer */}
+            <CategoryWorlds
+              categories={categories}
+              products={products}
+              activeCategory={activeCategory}
+              onSelectCategory={(id) => handleSelectCategory(id, true)}
+              onCreateCategory={() => openStudio('categories')}
+            />
+          </div>
 
           {/* Catalog Section */}
           <section
             ref={catalogRef}
             id="catalog"
-            className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-14 sm:px-6 sm:pt-16 lg:px-8"
+            className="mx-auto max-w-7xl scroll-mt-20 px-2 pt-2.5 sm:px-6 sm:pt-16 lg:px-8"
           >
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-7 sm:gap-4">
+            <div className="mb-6 hidden flex-wrap items-end justify-between gap-3 sm:mb-7 sm:flex sm:gap-4">
               <div>
                 <p className="font-mono-num text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#0E0F13]/45 dark:text-white/45 sm:text-[11px]">
                   Live Storefront
@@ -566,7 +568,7 @@ export default function App() {
                 </div>
               </motion.div>
             ) : (
-              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
                 <AnimatePresence>
                   {filteredProducts.map((product) => (
                     <ProductCard

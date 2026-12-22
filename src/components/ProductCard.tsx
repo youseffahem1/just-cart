@@ -37,7 +37,7 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="group relative flex flex-col overflow-hidden rounded-[14px] border border-[#0E0F13]/[0.06] bg-white shadow-[0_2px_12px_rgba(14,15,19,0.04)] transition-shadow duration-300 hover:shadow-[0_18px_40px_-14px_rgba(14,15,19,0.12)] dark:border-white/[0.08] dark:bg-[#13151B] dark:shadow-none sm:rounded-[26px] sm:p-3.5"
+        className="group relative flex flex-col overflow-hidden rounded-[10px] border border-[#0E0F13]/[0.06] bg-white shadow-[0_1px_6px_rgba(14,15,19,0.04)] transition-shadow duration-300 hover:shadow-[0_18px_40px_-14px_rgba(14,15,19,0.12)] dark:border-white/[0.08] dark:bg-[#13151B] dark:shadow-none sm:rounded-[26px] sm:p-3.5"
       >
         {/* Image */}
         <div className="relative aspect-square w-full overflow-hidden bg-[#F4F4F1] dark:bg-[#EAEAE6] sm:aspect-[4/3] sm:rounded-[20px]">
@@ -59,6 +59,19 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
               )
             )}
           </div>
+
+          {/* Mobile vertical color-dots pill (like SHEIN) */}
+          {product.colors.length > 0 && (
+            <div className="absolute bottom-2 right-2 z-10 flex flex-col gap-1 rounded-full bg-white/90 p-1 shadow-xs sm:hidden">
+              {product.colors.slice(0, 3).map((color, idx) => (
+                <span
+                  key={idx}
+                  className="h-2.5 w-2.5 rounded-full border border-black/15"
+                  style={{ backgroundColor: color.hex }}
+                />
+              ))}
+            </div>
+          )}
 
           {!isPreview && (
             <div className="absolute right-3 top-3 z-10 hidden flex-col gap-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:flex">
@@ -100,6 +113,19 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
               isPreview ? '' : 'cursor-pointer sm:group-hover:scale-[1.05]'
             }`}
           />
+
+          {/* Mobile vertical color-dots pill (like SHEIN) */}
+          {product.colors.length > 0 && (
+            <div className="absolute bottom-2 right-2 z-10 flex flex-col gap-1 rounded-full bg-white/90 p-1 shadow-xs sm:hidden">
+              {product.colors.slice(0, 3).map((color, idx) => (
+                <span
+                  key={idx}
+                  className="h-2.5 w-2.5 rounded-full border border-black/15"
+                  style={{ backgroundColor: color.hex }}
+                />
+              ))}
+            </div>
+          )}
 
           {!isPreview && (
             <button
