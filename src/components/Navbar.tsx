@@ -13,7 +13,7 @@ interface NavbarProps {
   onOpenUpload: () => void
   onOpenCreateCategory: () => void
   theme: 'light' | 'dark'
-  onToggleTheme: () => void
+  onToggleTheme: (e: React.MouseEvent<HTMLButtonElement>) => void
 }
 
 export function Navbar({
@@ -189,7 +189,7 @@ export function Navbar({
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.92 }}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-            onClick={onToggleTheme}
+            onClick={(e) => onToggleTheme(e)}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-[#0E0F13]/10 bg-white text-[#0E0F13] shadow-sm transition-colors hover:border-[#0E0F13]/25 dark:border-white/12 dark:bg-[#13151B] dark:text-amber-300 dark:hover:border-white/28"
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}

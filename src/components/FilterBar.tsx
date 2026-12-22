@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowDown,
@@ -40,6 +40,14 @@ const PRICE_RANGE_OPTIONS: { id: PriceRangeFilter; label: string }[] = [
   { id: '2000-plus', label: '$2,000+' },
 ]
 
+const SEARCH_HINTS = [
+  'Search flagship phones...',
+  'Search electric cars...',
+  'Search titanium watches...',
+  'Search 8K televisions...',
+  'Search studio laptops...',
+]
+
 export function FilterBar({
   categories,
   activeCategory,
@@ -57,19 +65,29 @@ export function FilterBar({
   onSortChange,
 }: FilterBarProps) {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [hintIdx, setHintIdx] = useState(0)
   const mobileSearchRef = useRef<HTMLInputElement | null>(null)
   const desktopSearchRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    if (searchQuery || searchFocused) return
+    const timer = window.setInterval(() => {
+      setHintIdx((i) => (i + 1) % SEARCH_HINTS.length)
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [searchQuery, searchFocused])
 
   const allTabs = [ALL_CATEGORY_META, ...categories]
   const currentMeta = getCategoryMeta(categories, activeCategory)
   const showSubcategories =
     activeCategory !== 'all' && currentMeta.subcategories.length > 0
 
+  // Exclude searchQuery so typing in Search never triggers a badge on Filter
   const activeFiltersCount =
     (activeCategory !== 'all' ? 1 : 0) +
     (activeSubcategory !== 'all' ? 1 : 0) +
-    (priceRange !== 'all' ? 1 : 0) +
-    (searchQuery.trim() ? 1 : 0)
+    (priceRange !== 'all' ? 1 : 0)
 
   const handleSearchAction = (ref: React.RefObject<HTMLInputElement | null>) => {
     ref.current?.focus()
@@ -79,35 +97,70 @@ export function FilterBar({
     <div className="space-y-2">
       {/* ===== Mobile SHEIN-style compact header bar ===== */}
       <div className="space-y-2 sm:hidden">
-        {/* 1. Sleek Pill Search Bar */}
-        <div className="relative">
+        {/* 1. Sleek Animated Pill Search Bar */}
+        <motion.div
+          animate={{ scale: searchFocused ? 1.01 : 1 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+          className="relative"
+        >
           <input
             ref={mobileSearchRef}
             type="text"
             value={searchQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search phones, cars, watches, TVs..."
-            className="h-10 w-full rounded-full border-[1.5px] border-[#0E0F13]/85 bg-white pl-4 pr-20 text-[15px] leading-none text-[#0E0F13] shadow-[0_2px_10px_rgba(14,15,19,0.04)] placeholder:text-[#0E0F13]/42 focus:border-[#0E0F13] focus:outline-none dark:border-white/65 dark:bg-[#13151B] dark:text-white dark:placeholder:text-white/42"
+            aria-label="Search goods"
+            className={`h-10 w-full rounded-full border-[1.5px] bg-white pl-4 pr-20 text-[15px] leading-none text-[#0E0F13] transition-shadow duration-200 focus:outline-none dark:bg-[#13151B] dark:text-white ${
+              searchFocused
+                ? 'border-[#0E0F13] shadow-[0_0_0_4px_rgba(14,15,19,0.08)] dark:border-white dark:shadow-[0_0_0_4px_rgba(255,255,255,0.1)]'
+                : 'border-[#0E0F13]/80 shadow-[0_2px_10px_rgba(14,15,19,0.04)] dark:border-white/60'
+            }`}
           />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => onSearchChange('')}
-              className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/50 hover:text-[#0E0F13] dark:text-white/55 dark:hover:text-white"
-              aria-label="Clear search"
-            >
-              <X className="h-4 w-4" />
-            </button>
+          {/* Animated rotating placeholder */}
+          {!searchQuery && (
+            <div className="pointer-events-none absolute inset-y-0 left-4 right-20 flex items-center overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={hintIdx}
+                  initial={{ y: 10, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -10, opacity: 0 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="truncate text-[13.5px] text-[#0E0F13]/42 dark:text-white/42"
+                >
+                  {SEARCH_HINTS[hintIdx]}
+                </motion.span>
+              </AnimatePresence>
+            </div>
           )}
-          <button
+          <AnimatePresence>
+            {searchQuery && (
+              <motion.button
+                type="button"
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.6, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+                onClick={() => onSearchChange('')}
+                className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/50 hover:text-[#0E0F13] dark:text-white/55 dark:hover:text-white"
+                aria-label="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </motion.button>
+            )}
+          </AnimatePresence>
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
+            animate={{ scale: searchFocused ? 1.04 : 1 }}
             onClick={() => handleSearchAction(mobileSearchRef)}
             aria-label="Focus search"
-            className="absolute right-1 top-1/2 flex h-8 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#0E0F13] text-white transition-transform active:scale-95 dark:bg-white dark:text-[#090A0D]"
+            className="absolute right-1 top-1/2 flex h-8 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]"
           >
             <Search className="h-4 w-4" />
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
 
         {/* 2. Circular Thumbnail Categories Strip */}
         <div className="no-scrollbar flex items-start gap-2.5 overflow-x-auto px-0.5 py-1">

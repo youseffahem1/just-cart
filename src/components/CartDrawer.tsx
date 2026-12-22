@@ -210,7 +210,7 @@ export function CartDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={handleCloseAndReset}
-            className="absolute inset-0 bg-[#0E0F13]/45 backdrop-blur-sm dark:bg-black/68"
+            className="touch-none absolute inset-0 bg-[#0E0F13]/45 backdrop-blur-sm dark:bg-black/68"
           />
 
           {/* Slide-Over Drawer */}

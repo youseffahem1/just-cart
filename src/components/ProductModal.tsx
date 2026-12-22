@@ -69,7 +69,7 @@ export function ProductModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.24 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0E0F13]/55 backdrop-blur-sm dark:bg-black/75"
+            className="touch-none absolute inset-0 bg-[#0E0F13]/55 backdrop-blur-sm dark:bg-black/75"
           />
 
           <motion.div
@@ -89,7 +89,7 @@ export function ProductModal({
             </button>
 
             {/* Scrollable Body on mobile, Grid Left+Right on desktop */}
-            <div className="flex-1 overflow-y-auto md:col-span-6 md:flex md:flex-col md:overflow-hidden">
+            <div className="flex-1 overscroll-contain overflow-y-auto md:col-span-6 md:flex md:flex-col md:overflow-hidden">
               {/* Full-bleed clean gallery image */}
               <div className="relative flex aspect-[4/3] w-full items-center justify-center bg-[#F4F4F1] dark:bg-[#EAEAE6] md:h-full md:aspect-auto md:p-6">
                 <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5 pr-12 sm:left-4 sm:top-4">

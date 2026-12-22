@@ -147,16 +147,80 @@ export default function App() {
 
   useEffect(() => {
     if (!anyOverlayOpen) return
-    const prev = document.body.style.overflow
+    const scrollY = window.scrollY
+    const prevBodyStyle = {
+      overflow: document.body.style.overflow,
+      position: document.body.style.position,
+      top: document.body.style.top,
+      width: document.body.style.width,
+    }
+    const prevHtmlOverflow = document.documentElement.style.overflow
+
+    document.documentElement.style.overflow = 'hidden'
     document.body.style.overflow = 'hidden'
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollY}px`
+    document.body.style.width = '100%'
+
     return () => {
-      document.body.style.overflow = prev
+      document.documentElement.style.overflow = prevHtmlOverflow
+      document.body.style.overflow = prevBodyStyle.overflow
+      document.body.style.position = prevBodyStyle.position
+      document.body.style.top = prevBodyStyle.top
+      document.body.style.width = prevBodyStyle.width
+      window.scrollTo({ top: scrollY, behavior: 'instant' as ScrollBehavior })
     }
   }, [anyOverlayOpen])
 
-  const handleToggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-  }, [])
+  const handleToggleTheme = useCallback(
+    (e?: React.MouseEvent<HTMLElement>) => {
+      const nextTheme = theme === 'dark' ? 'light' : 'dark'
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => { ready: Promise<void> }
+      }
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+      if (!doc.startViewTransition || prefersReduced) {
+        setTheme(nextTheme)
+        return
+      }
+
+      const x = e?.clientX ?? window.innerWidth - 48
+      const y = e?.clientY ?? 32
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      )
+
+      const transition = doc.startViewTransition(() => {
+        document.documentElement.classList.toggle('dark', nextTheme === 'dark')
+        setTheme(nextTheme)
+      })
+
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 460,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            },
+          )
+        })
+        .catch(() => {
+          // ignore if transition cancelled
+        })
+    },
+    [theme],
+  )
 
   useEffect(() => {
     try {

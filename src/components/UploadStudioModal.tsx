@@ -253,7 +253,7 @@ export function UploadStudioModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0E0F13]/50 backdrop-blur-sm dark:bg-black/72"
+            className="touch-none absolute inset-0 bg-[#0E0F13]/50 backdrop-blur-sm dark:bg-black/72"
           />
 
           <motion.div
