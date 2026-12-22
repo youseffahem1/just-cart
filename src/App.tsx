@@ -22,6 +22,7 @@ import { StudioTab, UploadStudioModal } from './components/UploadStudioModal'
 import { CartDrawer } from './components/CartDrawer'
 import { CompareDrawer } from './components/CompareDrawer'
 import { Footer } from './components/Footer'
+import { formatPrice } from './utils/format'
 
 const CATEGORIES_STORAGE_KEY = 'just_cart_categories_v1'
 const PRODUCTS_STORAGE_KEY = 'just_cart_products_v2'
@@ -103,6 +104,7 @@ function loadCart(): CartItem[] {
 interface ToastMessage {
   id: number
   text: string
+  showCart?: boolean
 }
 
 export default function App() {
@@ -179,10 +181,10 @@ export default function App() {
     }
   }, [cart])
 
-  const showToast = useCallback((text: string) => {
+  const showToast = useCallback((text: string, showCart = false) => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
-    setToast({ id: Date.now(), text })
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2800)
+    setToast({ id: Date.now(), text, showCart })
+    toastTimerRef.current = window.setTimeout(() => setToast(null), showCart ? 3800 : 2600)
   }, [])
 
   const scrollToCatalog = useCallback(() => {
@@ -206,7 +208,11 @@ export default function App() {
   )
 
   const launchFlyingItem = useCallback((image: string, sourceEl: HTMLElement | null) => {
-    const dockEl = dockRef.current
+    const mobileCart = document.getElementById('jc-mobile-cart')
+    const dockEl =
+      mobileCart && mobileCart.getBoundingClientRect().width > 0
+        ? mobileCart
+        : dockRef.current
     if (!sourceEl || !dockEl) {
       setDockPulse((n) => n + 1)
       return
@@ -221,7 +227,7 @@ export default function App() {
         image,
         startX: startRect.left + startRect.width / 2,
         startY: startRect.top + startRect.height / 2,
-        endX: endRect.left + 32,
+        endX: endRect.left + Math.min(32, endRect.width / 2),
         endY: endRect.top + endRect.height / 2,
       },
     ])
@@ -257,7 +263,7 @@ export default function App() {
         return [...prev, { product, quantity, selectedColor: chosenColor }]
       })
       launchFlyingItem(product.image, sourceEl)
-      showToast(`Added ${product.name} to Just Cart`)
+      showToast(`Added ${product.name}`, true)
     },
     [launchFlyingItem, showToast],
   )
@@ -560,7 +566,7 @@ export default function App() {
                 </div>
               </motion.div>
             ) : (
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
                 <AnimatePresence>
                   {filteredProducts.map((product) => (
                     <ProductCard
@@ -654,10 +660,26 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="pointer-events-none fixed left-1/2 top-20 z-[60] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0E0F13]/92 px-4 py-2 text-[12.5px] font-medium text-white shadow-xl backdrop-blur-xl dark:border-white/18 dark:bg-[#191C24]/95"
+              className="fixed left-1/2 top-20 z-[60] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/12 bg-[#0E0F13]/95 px-3.5 py-2 text-[12px] font-medium text-white shadow-xl backdrop-blur-md dark:border-white/18 dark:bg-[#191C24]/95 sm:px-4 sm:text-[12.5px]"
             >
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="whitespace-nowrap">{toast.text}</span>
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <span className="truncate">{toast.text}</span>
+              {toast.showCart && (
+                <>
+                  <span className="font-mono-num shrink-0 text-white/75">
+                    • {formatPrice(cartSubtotal)}
+                  </span>
+                  <button
+                    onClick={() => {
+                      setToast(null)
+                      setIsCartOpen(true)
+                    }}
+                    className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E0F13] transition-transform active:scale-95"
+                  >
+                    View Cart →
+                  </button>
+                </>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

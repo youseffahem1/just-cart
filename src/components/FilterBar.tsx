@@ -59,6 +59,14 @@ export function FilterBar({
                     className="absolute inset-0 -z-10 rounded-full bg-[#0E0F13] shadow-sm dark:bg-white"
                   />
                 )}
+                {cat.presetImage && (
+                  <img
+                    src={cat.presetImage}
+                    alt=""
+                    loading="lazy"
+                    className="-ml-1.5 h-6 w-6 shrink-0 rounded-full bg-[#F4F4F1] object-cover ring-1 ring-black/5"
+                  />
+                )}
                 <span>{cat.shortLabel === 'All' ? 'All Goods' : cat.label}</span>
                 <span
                   className={`font-mono-num rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
@@ -77,18 +85,20 @@ export function FilterBar({
         {/* Search + Sort side-by-side in ONE compact row on mobile */}
         <div className="flex shrink-0 items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:w-52">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0E0F13]/40 dark:text-white/40 sm:left-3.5" />
+            <span className="pointer-events-none absolute right-1 top-1/2 flex h-8 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#0E0F13] text-white dark:bg-white dark:text-[#090A0D]">
+              <Search className="h-4 w-4" />
+            </span>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search..."
-              className="h-10 w-full rounded-full border border-[#0E0F13]/10 bg-[#F7F7F5] pl-9 pr-8 text-[16px] leading-none text-[#0E0F13] placeholder:text-[#0E0F13]/40 transition-colors focus:border-[#0E0F13]/30 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0E1016] dark:text-white dark:placeholder:text-white/38 dark:focus:border-white/30 dark:focus:bg-[#171A22] sm:pl-10 sm:pr-9 sm:text-[13px]"
+              className="h-10 w-full rounded-full border-2 border-[#0E0F13] bg-white pl-4 pr-20 text-[16px] leading-none text-[#0E0F13] placeholder:text-[#0E0F13]/40 focus:outline-none dark:border-white/70 dark:bg-[#0E1016] dark:text-white dark:placeholder:text-white/40 sm:text-[13px]"
             />
             {searchQuery && (
               <button
                 onClick={() => onSearchChange('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/45 hover:bg-[#0E0F13]/10 hover:text-[#0E0F13] dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
+                className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#0E0F13]/45 hover:bg-[#0E0F13]/10 hover:text-[#0E0F13] dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
                 aria-label="Clear search"
               >
                 <X className="h-3.5 w-3.5" />
