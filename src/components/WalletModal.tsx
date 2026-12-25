@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Check,
+  ChevronDown,
   Copy,
   CreditCard,
+  Globe,
   LogOut,
   Plus,
   ShieldCheck,
   Wallet,
   X,
 } from 'lucide-react'
-import { getCountryByCode, USDT_NETWORKS } from '../data/countries'
+import { COUNTRIES, getCountryByCode, USDT_NETWORKS } from '../data/countries'
 import { AppUser, UsdtDeposit, UsdtNetwork } from '../types/store'
 import { formatDualPrice, formatPrice } from '../utils/format'
 
@@ -18,6 +20,8 @@ interface WalletModalProps {
   isOpen: boolean
   onClose: () => void
   user: AppUser | null
+  countryCode: string
+  onChangeCountry: (code: string) => void
   deposits: UsdtDeposit[]
   onFundUsdt: (network: UsdtNetwork, amountUsdt: number, txHash: string) => void
   onOpenAuth: () => void
@@ -28,6 +32,8 @@ export function WalletModal({
   isOpen,
   onClose,
   user,
+  countryCode,
+  onChangeCountry,
   deposits,
   onFundUsdt,
   onOpenAuth,
@@ -194,6 +200,29 @@ export function WalletModal({
                       <p>{country?.name}</p>
                       <p className="font-mono-num text-emerald-300">Verified ✓</p>
                     </div>
+                  </div>
+                </div>
+
+                {/* Country & Currency Switcher */}
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#0E0F13]/[0.08] bg-[#F7F7F5]/80 p-3 dark:border-white/[0.08] dark:bg-white/[0.04]">
+                  <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#0E0F13] dark:text-white">
+                    <Globe className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Display Currency</span>
+                  </div>
+                  <div className="relative min-w-[165px]">
+                    <select
+                      value={countryCode}
+                      onChange={(e) => onChangeCountry(e.target.value)}
+                      aria-label="Change display currency"
+                      className="h-9 w-full appearance-none rounded-xl border border-[#0E0F13]/12 bg-white pl-3 pr-8 text-[13px] font-semibold text-[#0E0F13] focus:outline-none dark:border-white/14 dark:bg-[#0B0D12] dark:text-white"
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.flag} {c.currencyCode} — {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0E0F13]/50 dark:text-white/50" />
                   </div>
                 </div>
 

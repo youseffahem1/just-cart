@@ -6,12 +6,14 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  Globe,
   RotateCcw,
   Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react'
 import { ALL_CATEGORY_META, getCategoryMeta } from '../data/catalog'
+import { COUNTRIES } from '../data/countries'
 import { CategoryMeta, SortOption } from '../types/store'
 
 export type PriceRangeFilter = 'all' | 'under-500' | '500-2000' | '2000-plus'
@@ -24,6 +26,8 @@ interface FilterBarProps {
   onSelectSubcategory: (sub: string) => void
   priceRange: PriceRangeFilter
   onPriceRangeChange: (range: PriceRangeFilter) => void
+  countryCode: string
+  onChangeCountry: (code: string) => void
   onResetAll: () => void
   categoryCounts: Record<string, number>
   subcategoryCounts: Record<string, number>
@@ -56,6 +60,8 @@ export function FilterBar({
   onSelectSubcategory,
   priceRange,
   onPriceRangeChange,
+  countryCode,
+  onChangeCountry,
   onResetAll,
   categoryCounts,
   subcategoryCounts,
@@ -282,6 +288,29 @@ export function FilterBar({
               className="overflow-hidden"
             >
               <div className="space-y-3.5 rounded-2xl border border-[#0E0F13]/[0.08] bg-white p-3.5 shadow-md dark:border-white/[0.1] dark:bg-[#13151B]">
+                {/* Currency / Country Switcher inside Mobile Filter Panel */}
+                <div>
+                  <p className="font-mono-num mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/50 dark:text-white/50">
+                    <Globe className="h-3 w-3" />
+                    Currency / Country
+                  </p>
+                  <div className="relative">
+                    <select
+                      value={countryCode}
+                      onChange={(e) => onChangeCountry(e.target.value)}
+                      aria-label="Select display currency"
+                      className="h-10 w-full appearance-none rounded-xl border border-[#0E0F13]/12 bg-[#F7F7F5] pl-3.5 pr-9 text-[15px] font-medium text-[#0E0F13] focus:outline-none dark:border-white/14 dark:bg-[#0B0D12] dark:text-white"
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.flag} {c.name} ({c.currencyCode})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0E0F13]/45 dark:text-white/45" />
+                  </div>
+                </div>
+
                 <div>
                   <p className="font-mono-num mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0E0F13]/50 dark:text-white/50">
                     Price Range
@@ -436,6 +465,23 @@ export function FilterBar({
             >
               <Search className="h-4 w-4" />
             </button>
+          </div>
+
+          <div className="relative flex items-center">
+            <Globe className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-emerald-600 dark:text-emerald-400" />
+            <select
+              value={countryCode}
+              onChange={(e) => onChangeCountry(e.target.value)}
+              aria-label="Select currency"
+              className="h-10 appearance-none rounded-full border border-[#0E0F13]/10 bg-[#F7F7F5] py-0 pl-8 pr-8 text-[12.5px] font-semibold leading-[38px] text-[#0E0F13] transition-colors focus:border-[#0E0F13]/30 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#0E1016] dark:text-white dark:focus:border-white/30 dark:focus:bg-[#171A22]"
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.flag} {c.currencyCode}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0E0F13]/45 dark:text-white/45" />
           </div>
 
           <div className="relative flex items-center">

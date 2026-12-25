@@ -170,14 +170,22 @@ export default function App() {
   const [isWalletOpen, setIsWalletOpen] = useState(false)
   const [isChatOpen, setIsChatOpen] = useState(false)
   const [isAdminOpen, setIsAdminOpen] = useState(false)
+  const [guestCountryCode, setGuestCountryCode] = useState<string>(() => {
+    try {
+      return localStorage.getItem('just_cart_country_v1') || 'US'
+    } catch {
+      return 'US'
+    }
+  })
 
   const currentUser = useMemo(
     () => users.find((u) => u.id === currentUserId) ?? null,
     [users, currentUserId],
   )
+  const activeCountryCode = currentUser?.countryCode ?? guestCountryCode
   const activeCountry = useMemo(
-    () => (currentUser ? getCountryByCode(currentUser.countryCode) : null),
-    [currentUser],
+    () => getCountryByCode(activeCountryCode),
+    [activeCountryCode],
   )
 
   const [flyingItems, setFlyingItems] = useState<FlyingItem[]>([])
@@ -346,6 +354,25 @@ export default function App() {
     setToast({ id: Date.now(), text, showCart })
     toastTimerRef.current = window.setTimeout(() => setToast(null), showCart ? 3800 : 2600)
   }, [])
+
+  const handleChangeCountry = useCallback(
+    (newCode: string) => {
+      setGuestCountryCode(newCode)
+      try {
+        localStorage.setItem('just_cart_country_v1', newCode)
+      } catch {
+        // ignore
+      }
+      if (currentUser) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === currentUser.id ? { ...u, countryCode: newCode } : u)),
+        )
+      }
+      const c = getCountryByCode(newCode)
+      showToast(`Currency set to ${c.flag} ${c.currencyCode} (${c.name})`)
+    },
+    [currentUser, showToast],
+  )
 
   const handleCompleteAuth = useCallback(
     (authUser: AppUser) => {
@@ -823,6 +850,8 @@ export default function App() {
               onSelectSubcategory={setActiveSubcategory}
               priceRange={priceRange}
               onPriceRangeChange={setPriceRange}
+              countryCode={activeCountryCode}
+              onChangeCountry={handleChangeCountry}
               onResetAll={() => {
                 setSearchQuery('')
                 setActiveCategory('all')
@@ -976,6 +1005,8 @@ export default function App() {
           isOpen={isWalletOpen}
           onClose={() => setIsWalletOpen(false)}
           user={currentUser}
+          countryCode={activeCountryCode}
+          onChangeCountry={handleChangeCountry}
           deposits={deposits}
           onFundUsdt={handleFundUsdt}
           onOpenAuth={() => setIsAuthOpen(true)}
