@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft,
@@ -15,10 +15,11 @@ import {
   Tag,
   Trash2,
   Truck,
+  Wallet,
   X,
 } from 'lucide-react'
-import { CartItem } from '../types/store'
-import { formatPrice, generateOrderId } from '../utils/format'
+import { AppUser, CartItem, CountryInfo, SavedCard } from '../types/store'
+import { formatLocalPrice, formatPrice, generateOrderId } from '../utils/format'
 
 interface CartDrawerProps {
   isOpen: boolean
@@ -27,10 +28,16 @@ interface CartDrawerProps {
   onUpdateQty: (productId: string, colorName: string, delta: number) => void
   onRemoveItem: (productId: string, colorName: string) => void
   onClearCart: () => void
+  user: AppUser | null
+  country?: CountryInfo | null
+  onOpenAuth: () => void
+  onOpenWallet: () => void
+  onSaveMaskedCard: (card: Omit<SavedCard, 'id' | 'addedAt'>) => void
+  onPayWithUsdt: (amountUsd: number) => boolean
 }
 
 type DrawerStep = 'cart' | 'checkout' | 'confirmed'
-type PaymentMethod = 'card' | 'apple-pay' | 'cod'
+type PaymentMethod = 'card' | 'usdt-card' | 'apple-pay' | 'cod'
 
 function formatCardNumberInput(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 16)
@@ -59,6 +66,12 @@ export function CartDrawer({
   onUpdateQty,
   onRemoveItem,
   onClearCart,
+  user,
+  country,
+  onOpenAuth,
+  onOpenWallet,
+  onSaveMaskedCard,
+  onPayWithUsdt,
 }: CartDrawerProps) {
   const [step, setStep] = useState<DrawerStep>('cart')
   const [promoInput, setPromoInput] = useState('')
@@ -95,6 +108,15 @@ export function CartDrawer({
   const hasCar = items.some((i) => i.product.category === 'cars')
   const shipping = items.length === 0 ? 0 : hasCar || subtotal > 1500 ? 0 : 25
   const total = Math.max(0, subtotal - discount + shipping)
+  const totalLocal = formatLocalPrice(total, country)
+
+  // Prefill name/email from verified registered user
+  useEffect(() => {
+    if (user) {
+      if (!email) setEmail(user.email)
+      if (!fullName) setFullName(user.username)
+    }
+  }, [user, email, fullName])
 
   const cardDigits = cardNumber.replace(/\D/g, '')
   const detectedBrand = detectCardBrand(cardDigits)
@@ -118,6 +140,19 @@ export function CartDrawer({
     if (!fullName.trim() || !email.trim() || !address.trim()) {
       setCheckoutError('Please complete full name, email, and delivery address.')
       return
+    }
+
+    if (payment === 'usdt-card') {
+      if (!user) {
+        setCheckoutError('Please register and verify your email OTP to use the App Card.')
+        return
+      }
+      if (!onPayWithUsdt(total)) {
+        setCheckoutError(
+          `Insufficient USDT balance (${formatPrice(user.usdtBalance)} USDT). Fund your App Card with USDT first.`,
+        )
+        return
+      }
     }
 
     if (payment === 'card') {
@@ -154,6 +189,16 @@ export function CartDrawer({
       if (cardPin.length !== 4) {
         setCheckoutError('Please enter your 4-digit card PIN.')
         return
+      }
+      // Save only safe masked metadata linked to the registered email (never raw number/CVV/PIN)
+      if (user) {
+        onSaveMaskedCard({
+          brand: detectedBrand,
+          last4: cardDigits.slice(-4),
+          expiry: cardExpiry,
+          cardholder: cardHolder.trim(),
+          linkedEmail: user.email,
+        })
       }
     }
 
@@ -429,6 +474,36 @@ export function CartDrawer({
                     onSubmit={handlePlaceOrder}
                     className="space-y-4"
                   >
+                    {/* Registered Email Identity Banner */}
+                    {user ? (
+                      <div className="flex items-center justify-between rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-[12px] text-emerald-900 dark:text-emerald-200">
+                        <div className="min-w-0">
+                          <p className="font-semibold">
+                            Hi {user.username} {country?.flag}
+                          </p>
+                          <p className="truncate opacity-80">
+                            Cards linked to: <span className="font-semibold">{user.email}</span>
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-emerald-600/20 px-2 py-0.5 font-mono-num text-[9.5px] font-bold uppercase text-emerald-800 dark:text-emerald-300">
+                          OTP ✓
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[12px] text-amber-900 dark:text-amber-200">
+                        <p className="leading-snug">
+                          Register with email OTP to link cards &amp; pay with USDT App Card.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={onOpenAuth}
+                          className="shrink-0 rounded-full bg-[#0E0F13] px-3 py-1.5 text-[11px] font-semibold text-white dark:bg-white dark:text-[#090A0D]"
+                        >
+                          Register
+                        </button>
+                      </div>
+                    )}
+
                     <div>
                       <label className="mb-1.5 block text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13]/52 dark:text-white/52">
                         Full Name
@@ -470,9 +545,10 @@ export function CartDrawer({
                       <label className="mb-2 block text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#0E0F13]/52 dark:text-white/52">
                         Payment Method
                       </label>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {[
                           { id: 'card' as const, label: 'Card', icon: CreditCard },
+                          { id: 'usdt-card' as const, label: 'App Card', icon: Wallet },
                           { id: 'apple-pay' as const, label: 'Apple Pay', icon: Smartphone },
                           { id: 'cod' as const, label: 'On Delivery', icon: Truck },
                         ].map((m) => {
@@ -499,6 +575,36 @@ export function CartDrawer({
                         })}
                       </div>
                     </div>
+
+                    {/* App Card (USDT Balance) panel */}
+                    {payment === 'usdt-card' && (
+                      <div className="space-y-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-[12.5px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-[#0E0F13] dark:text-white">
+                            Just Cart App Card (USDT Only)
+                          </span>
+                          <span className="font-mono-num font-bold text-emerald-700 dark:text-emerald-300">
+                            {user ? `${formatPrice(user.usdtBalance)} USDT` : 'Not signed in'}
+                          </span>
+                        </div>
+                        <p className="text-[#0E0F13]/65 dark:text-white/65">
+                          {user
+                            ? user.usdtBalance >= total
+                              ? `Ready to pay ${formatPrice(total)} from your USDT balance (${user.email}).`
+                              : `Need ${formatPrice(total - user.usdtBalance)} more USDT. Fund your App Card using USDT.`
+                            : 'Register with email OTP first to unlock your USDT App Card.'}
+                        </p>
+                        {(!user || user.usdtBalance < total) && (
+                          <button
+                            type="button"
+                            onClick={user ? onOpenWallet : onOpenAuth}
+                            className="rounded-full bg-emerald-600 px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-emerald-700"
+                          >
+                            {user ? 'Fund App Card with USDT' : 'Register / Verify Email'}
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     {/* Interactive Card Details + Expiry Date + CVV + 4-Digit PIN */}
                     <AnimatePresence initial={false}>
@@ -542,7 +648,7 @@ export function CartDrawer({
                               <div className="mt-4 flex items-end justify-between gap-2">
                                 <div className="min-w-0">
                                   <p className="font-mono-num text-[8.5px] uppercase tracking-[0.16em] text-white/45">
-                                    Cardholder
+                                    {user ? user.email : 'Cardholder'}
                                   </p>
                                   <p className="mt-0.5 truncate text-[12px] font-semibold uppercase tracking-[0.06em] text-white/90">
                                     {cardHolder.trim() || fullName.trim() || 'CARDHOLDER NAME'}
@@ -862,7 +968,14 @@ export function CartDrawer({
                   </div>
                   <div className="flex justify-between border-t border-[#0E0F13]/[0.08] pt-2.5 text-[15.5px] font-semibold text-[#0E0F13] dark:border-white/[0.08] dark:text-white">
                     <span>Total</span>
-                    <span className="font-mono-num">{formatPrice(total)}</span>
+                    <div className="text-right">
+                      <span className="font-mono-num">{formatPrice(total)}</span>
+                      {totalLocal && (
+                        <p className="font-mono-num text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          ≈ {totalLocal}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 

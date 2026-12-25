@@ -2,11 +2,13 @@ import { forwardRef, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeftRight, Check, Eye, Plus, ShoppingCart, Star } from 'lucide-react'
 import { getCategoryMeta } from '../data/catalog'
-import { CategoryMeta, Product } from '../types/store'
+import { CategoryMeta, CountryInfo, Product } from '../types/store'
+import { formatLocalPrice } from '../utils/format'
 
 interface ProductCardProps {
   product: Product
   categories: CategoryMeta[]
+  country?: CountryInfo | null
   index?: number
   onAddToCart: (product: Product, sourceEl: HTMLElement | null) => void
   onQuickView: (product: Product) => void
@@ -20,6 +22,7 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
     {
       product,
       categories,
+      country,
       index = 0,
       onAddToCart,
       onQuickView,
@@ -31,6 +34,7 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
   ) {
     const imgRef = useRef<HTMLImageElement | null>(null)
     const catMeta = getCategoryMeta(categories, product.category)
+    const localPrice = formatLocalPrice(product.price, country)
 
     return (
       <motion.article
@@ -220,6 +224,11 @@ export const ProductCard = forwardRef<HTMLElement, ProductCardProps>(
                   {product.price.toLocaleString('en-US')}
                 </span>
               </p>
+              {localPrice && (
+                <p className="font-mono-num truncate text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 sm:text-[11px]">
+                  ≈ {localPrice}
+                </p>
+              )}
               <div className="mt-1 hidden items-center gap-1 sm:flex">
                 {product.colors.slice(0, 4).map((color, idx) => (
                   <span

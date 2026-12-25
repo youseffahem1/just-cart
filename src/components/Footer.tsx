@@ -1,4 +1,4 @@
-import { Plus, ShoppingBag } from 'lucide-react'
+import { MessageCircle, Plus, Shield, ShoppingBag, Wallet } from 'lucide-react'
 import { CategoryMeta } from '../types/store'
 
 interface FooterProps {
@@ -6,6 +6,9 @@ interface FooterProps {
   onSelectCategory: (id: string, scrollToCatalog?: boolean) => void
   onOpenUpload: () => void
   onOpenCreateCategory: () => void
+  onOpenWallet: () => void
+  onOpenChat: () => void
+  onOpenAdmin: () => void
 }
 
 export function Footer({
@@ -13,6 +16,9 @@ export function Footer({
   onSelectCategory,
   onOpenUpload,
   onOpenCreateCategory,
+  onOpenWallet,
+  onOpenChat,
+  onOpenAdmin,
 }: FooterProps) {
   return (
     <footer className="mt-16 border-t border-[#0E0F13]/[0.08] bg-white/85 pb-24 pt-12 transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#0D0F14] sm:mt-20 sm:pb-28 sm:pt-14">
@@ -44,6 +50,27 @@ export function Footer({
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] transition-colors hover:bg-[#F4F4F1] dark:border-white/14 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/12"
               >
                 <span>+ Category</span>
+              </button>
+              <button
+                onClick={onOpenWallet}
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-[12.5px] font-semibold text-emerald-800 dark:text-emerald-300"
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                <span>App Card (USDT)</span>
+              </button>
+              <button
+                onClick={onOpenChat}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] dark:border-white/14 dark:bg-white/[0.06] dark:text-white"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                <span>Chat Admin</span>
+              </button>
+              <button
+                onClick={onOpenAdmin}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0E0F13]/14 bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F13] dark:border-white/14 dark:bg-white/[0.06] dark:text-white"
+              >
+                <Shield className="h-3.5 w-3.5" />
+                <span>Admin Panel</span>
               </button>
             </div>
           </div>

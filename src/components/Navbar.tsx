@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Moon, Plus, ShoppingBag, Sun } from 'lucide-react'
-import { CategoryMeta } from '../types/store'
+import { ChevronDown, MessageCircle, Moon, Plus, Shield, ShoppingBag, Sun, User, Wallet } from 'lucide-react'
+import { AppUser, CategoryMeta } from '../types/store'
+import { getCountryByCode } from '../data/countries'
 import { getCategoryIcon } from '../utils/categoryIcons'
+import { formatPrice } from '../utils/format'
 
 interface NavbarProps {
   categories: CategoryMeta[]
@@ -14,6 +16,11 @@ interface NavbarProps {
   onOpenCreateCategory: () => void
   theme: 'light' | 'dark'
   onToggleTheme: (e: React.MouseEvent<HTMLButtonElement>) => void
+  user: AppUser | null
+  onOpenAuth: () => void
+  onOpenWallet: () => void
+  onOpenChat: () => void
+  onOpenAdmin: () => void
 }
 
 export function Navbar({
@@ -26,9 +33,15 @@ export function Navbar({
   onOpenCreateCategory,
   theme,
   onToggleTheme,
+  user,
+  onOpenAuth,
+  onOpenWallet,
+  onOpenChat,
+  onOpenAdmin,
 }: NavbarProps) {
   const [moreOpen, setMoreOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement | null>(null)
+  const country = user ? getCountryByCode(user.countryCode) : null
 
   const primaryCats = categories.slice(0, 4)
   const extraCats = categories.slice(4)
@@ -183,7 +196,54 @@ export function Navbar({
         </nav>
 
         {/* Actions */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          {/* Hi BanQ / App Card Wallet OR Sign In */}
+          {user ? (
+            <button
+              onClick={onOpenWallet}
+              className="flex h-9 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-[11.5px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 sm:px-3 sm:text-[12px]"
+              title="Open Just Cart App Card (USDT Wallet)"
+            >
+              <Wallet className="h-3.5 w-3.5 shrink-0" />
+              <span className="max-w-[78px] truncate sm:max-w-none">
+                Hi {user.username}
+              </span>
+              <span className="hidden font-mono-num opacity-80 md:inline">
+                • {formatPrice(user.usdtBalance)}
+              </span>
+              <span className="hidden sm:inline">{country?.flag}</span>
+            </button>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              className="flex h-9 items-center gap-1 rounded-full border border-[#0E0F13]/12 bg-white px-2.5 text-[11.5px] font-semibold text-[#0E0F13] shadow-sm hover:border-[#0E0F13]/30 dark:border-white/14 dark:bg-[#13151B] dark:text-white sm:px-3 sm:text-[12px]"
+              aria-label="Register or Sign In"
+            >
+              <User className="h-3.5 w-3.5" />
+              <span className="hidden min-[390px]:inline">Sign In</span>
+            </button>
+          )}
+
+          {/* Chat with Admin */}
+          <button
+            onClick={onOpenChat}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#0E0F13]/10 bg-white text-[#0E0F13] shadow-sm transition-colors hover:border-[#0E0F13]/25 dark:border-white/12 dark:bg-[#13151B] dark:text-white"
+            aria-label="Chat with Admin"
+            title="Chat with Admin"
+          >
+            <MessageCircle className="h-4 w-4" />
+          </button>
+
+          {/* Admin Console (desktop + small icon on mobile) */}
+          <button
+            onClick={onOpenAdmin}
+            className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#0E0F13]/10 bg-white text-[#0E0F13] shadow-sm transition-colors hover:border-[#0E0F13]/25 dark:border-white/12 dark:bg-[#13151B] dark:text-white sm:flex"
+            aria-label="Admin Console"
+            title="Admin Console"
+          >
+            <Shield className="h-4 w-4" />
+          </button>
+
           {/* Dark / Light Mode Toggle */}
           <motion.button
             whileHover={{ scale: 1.05 }}

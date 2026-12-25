@@ -8,13 +8,14 @@ import {
 } from 'framer-motion'
 import { ArrowDownRight, Plus, Sparkles, Star } from 'lucide-react'
 import { getCategoryMeta, HERO_SPOTLIGHT_CATEGORIES } from '../data/catalog'
-import { CategoryMeta, Product } from '../types/store'
-import { formatPrice } from '../utils/format'
+import { CategoryMeta, CountryInfo, Product } from '../types/store'
+import { formatLocalPrice, formatPrice } from '../utils/format'
 
 interface HeroSpotlightProps {
   categories: CategoryMeta[]
   products: Product[]
   activeCategory: string
+  country?: CountryInfo | null
   onExplore: () => void
   onOpenUpload: () => void
   onQuickAdd: (product: Product, sourceEl: HTMLElement | null) => void
@@ -38,6 +39,7 @@ export function HeroSpotlight({
   categories,
   products,
   activeCategory,
+  country,
   onExplore,
   onOpenUpload,
   onQuickAdd,
@@ -293,6 +295,11 @@ export function HeroSpotlight({
                       </h2>
                       <p className="font-mono-num mt-0.5 text-[13px] font-semibold text-[#0E0F13]/85 dark:text-white/88 sm:text-[14px]">
                         {formatPrice(featuredProduct.price)}
+                        {formatLocalPrice(featuredProduct.price, country) && (
+                          <span className="ml-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                            ≈ {formatLocalPrice(featuredProduct.price, country)}
+                          </span>
+                        )}
                       </p>
                     </div>
 

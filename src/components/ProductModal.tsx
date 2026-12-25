@@ -11,12 +11,13 @@ import {
   X,
 } from 'lucide-react'
 import { getCategoryMeta } from '../data/catalog'
-import { CategoryMeta, Product, ProductColor } from '../types/store'
-import { formatPrice } from '../utils/format'
+import { CategoryMeta, CountryInfo, Product, ProductColor } from '../types/store'
+import { formatLocalPrice, formatPrice } from '../utils/format'
 
 interface ProductModalProps {
   product: Product | null
   categories: CategoryMeta[]
+  country?: CountryInfo | null
   onClose: () => void
   onAddToCart: (
     product: Product,
@@ -29,6 +30,7 @@ interface ProductModalProps {
 export function ProductModal({
   product,
   categories,
+  country,
   onClose,
   onAddToCart,
 }: ProductModalProps) {
@@ -53,6 +55,7 @@ export function ProductModal({
   }, [product, onClose])
 
   const catMeta = product ? getCategoryMeta(categories, product.category) : null
+  const localPrice = product ? formatLocalPrice(product.price, country) : null
 
   return (
     <AnimatePresence>
@@ -125,6 +128,11 @@ export function ProductModal({
                       <span className="font-mono-num text-[26px] font-bold tracking-tight text-[#0E0F13] dark:text-white">
                         {formatPrice(product.price)}
                       </span>
+                      {localPrice && (
+                        <span className="font-mono-num text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          ≈ {localPrice}
+                        </span>
+                      )}
                       <span className="rounded-md bg-emerald-500/12 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400">
                         In Stock ({product.stock})
                       </span>
@@ -234,6 +242,11 @@ export function ProductModal({
 
                 <p className="font-mono-num mt-2 text-[24px] font-semibold tracking-tight text-[#0E0F13] dark:text-white">
                   {formatPrice(product.price)}
+                  {localPrice && (
+                    <span className="ml-2 text-[14px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      ≈ {localPrice}
+                    </span>
+                  )}
                 </p>
 
                 <p className="mt-4 text-[14px] leading-[1.65] text-[#0E0F13]/65 dark:text-white/65">

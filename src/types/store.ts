@@ -71,3 +71,56 @@ export interface CategoryMeta {
   presetImage?: string
   isCustom?: boolean
 }
+
+export interface CountryInfo {
+  code: string
+  name: string
+  flag: string
+  currencyCode: string
+  currencySymbol: string
+  rateFromUsd: number
+}
+
+export interface SavedCard {
+  id: string
+  brand: string
+  last4: string
+  expiry: string
+  cardholder: string
+  linkedEmail: string
+  addedAt: number
+}
+
+export type UsdtNetwork = 'TRC-20' | 'ERC-20' | 'BEP-20'
+
+export interface UsdtDeposit {
+  id: string
+  userId: string
+  userEmail: string
+  username: string
+  network: UsdtNetwork
+  amountUsdt: number
+  txHash: string
+  status: 'credited' | 'pending' | 'rejected'
+  createdAt: number
+}
+
+export interface AppUser {
+  id: string
+  username: string
+  email: string
+  countryCode: string
+  verified: boolean
+  usdtBalance: number
+  savedCards: SavedCard[]
+  createdAt: number
+}
+
+export interface ChatMessage {
+  id: string
+  threadEmail: string
+  sender: 'user' | 'admin'
+  senderName: string
+  text: string
+  createdAt: number
+}

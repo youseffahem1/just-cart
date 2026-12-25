@@ -1,13 +1,14 @@
 import { forwardRef, useEffect } from 'react'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { ArrowLeftRight, ArrowRight, Plus, ShoppingBag, ShoppingCart } from 'lucide-react'
-import { CartItem } from '../types/store'
-import { formatPrice } from '../utils/format'
+import { CartItem, CountryInfo } from '../types/store'
+import { formatLocalPrice, formatPrice } from '../utils/format'
 
 interface FloatingCartDockProps {
   items: CartItem[]
   totalCount: number
   subtotal: number
+  country?: CountryInfo | null
   compareCount: number
   pulseSignal: number
   onOpenCart: () => void
@@ -21,6 +22,7 @@ export const FloatingCartDock = forwardRef<HTMLDivElement, FloatingCartDockProps
       items,
       totalCount,
       subtotal,
+      country,
       compareCount,
       pulseSignal,
       onOpenCart,
@@ -129,7 +131,9 @@ export const FloatingCartDock = forwardRef<HTMLDivElement, FloatingCartDockProps
                   </span>
                 </div>
                 <p className="font-mono-num text-[11px] text-white/65">
-                  {totalCount > 0 ? `Total ${formatPrice(subtotal)}` : 'Ready to shop'}
+                  {totalCount > 0
+                    ? `Total ${formatPrice(subtotal)}${formatLocalPrice(subtotal, country) ? ` ≈ ${formatLocalPrice(subtotal, country)}` : ''}`
+                    : 'Ready to shop'}
                 </p>
               </div>
             </button>

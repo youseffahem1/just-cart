@@ -2,13 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { CheckCircle2, PackageSearch, Plus } from 'lucide-react'
 import { getCategoryMeta, INITIAL_CATEGORIES, INITIAL_PRODUCTS } from './data/catalog'
+import { getCountryByCode } from './data/countries'
 import {
+  AppUser,
   CartItem,
   CategoryMeta,
+  ChatMessage,
   FlyingItem,
   Product,
   ProductColor,
+  SavedCard,
   SortOption,
+  UsdtDeposit,
+  UsdtNetwork,
 } from './types/store'
 import { Navbar } from './components/Navbar'
 import { HeroSpotlight } from './components/HeroSpotlight'
@@ -22,6 +28,10 @@ import { StudioTab, UploadStudioModal } from './components/UploadStudioModal'
 import { CartDrawer } from './components/CartDrawer'
 import { CompareDrawer } from './components/CompareDrawer'
 import { Footer } from './components/Footer'
+import { AuthModal } from './components/AuthModal'
+import { WalletModal } from './components/WalletModal'
+import { ChatModal } from './components/ChatModal'
+import { AdminDrawer } from './components/AdminDrawer'
 import { formatPrice } from './utils/format'
 
 const CATEGORIES_STORAGE_KEY = 'just_cart_categories_v1'
@@ -29,6 +39,22 @@ const PRODUCTS_STORAGE_KEY = 'just_cart_products_v2'
 const LEGACY_PRODUCTS_KEY = 'just_cart_products_v1'
 const CART_STORAGE_KEY = 'just_cart_bag_v1'
 const THEME_STORAGE_KEY = 'just_cart_theme_v1'
+const USERS_STORAGE_KEY = 'just_cart_users_v1'
+const CURRENT_USER_KEY = 'just_cart_current_user_v1'
+const DEPOSITS_STORAGE_KEY = 'just_cart_deposits_v1'
+const CHATS_STORAGE_KEY = 'just_cart_chats_v1'
+
+function loadJsonArray<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed as T[]
+  } catch {
+    // ignore
+  }
+  return []
+}
 
 function loadTheme(): 'light' | 'dark' {
   try {
@@ -125,6 +151,35 @@ export default function App() {
   const [isCompareOpen, setIsCompareOpen] = useState(false)
   const [compareIds, setCompareIds] = useState<string[]>([])
 
+  // Auth, USDT App Card, Live Chat & Admin Console state
+  const [users, setUsers] = useState<AppUser[]>(() => loadJsonArray<AppUser>(USERS_STORAGE_KEY))
+  const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(CURRENT_USER_KEY)
+    } catch {
+      return null
+    }
+  })
+  const [deposits, setDeposits] = useState<UsdtDeposit[]>(() =>
+    loadJsonArray<UsdtDeposit>(DEPOSITS_STORAGE_KEY),
+  )
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() =>
+    loadJsonArray<ChatMessage>(CHATS_STORAGE_KEY),
+  )
+  const [isAuthOpen, setIsAuthOpen] = useState(false)
+  const [isWalletOpen, setIsWalletOpen] = useState(false)
+  const [isChatOpen, setIsChatOpen] = useState(false)
+  const [isAdminOpen, setIsAdminOpen] = useState(false)
+
+  const currentUser = useMemo(
+    () => users.find((u) => u.id === currentUserId) ?? null,
+    [users, currentUserId],
+  )
+  const activeCountry = useMemo(
+    () => (currentUser ? getCountryByCode(currentUser.countryCode) : null),
+    [currentUser],
+  )
+
   const [flyingItems, setFlyingItems] = useState<FlyingItem[]>([])
   const [dockPulse, setDockPulse] = useState(0)
   const [toast, setToast] = useState<ToastMessage | null>(null)
@@ -143,7 +198,47 @@ export default function App() {
   }, [theme])
 
   const anyOverlayOpen =
-    Boolean(selectedProduct) || isUploadOpen || isCartOpen || isCompareOpen
+    Boolean(selectedProduct) ||
+    isUploadOpen ||
+    isCartOpen ||
+    isCompareOpen ||
+    isAuthOpen ||
+    isWalletOpen ||
+    isChatOpen ||
+    isAdminOpen
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users))
+    } catch {
+      // ignore
+    }
+  }, [users])
+
+  useEffect(() => {
+    try {
+      if (currentUserId) localStorage.setItem(CURRENT_USER_KEY, currentUserId)
+      else localStorage.removeItem(CURRENT_USER_KEY)
+    } catch {
+      // ignore
+    }
+  }, [currentUserId])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DEPOSITS_STORAGE_KEY, JSON.stringify(deposits))
+    } catch {
+      // ignore
+    }
+  }, [deposits])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHATS_STORAGE_KEY, JSON.stringify(chatMessages))
+    } catch {
+      // ignore
+    }
+  }, [chatMessages])
 
   useEffect(() => {
     if (!anyOverlayOpen) return
@@ -250,6 +345,131 @@ export default function App() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
     setToast({ id: Date.now(), text, showCart })
     toastTimerRef.current = window.setTimeout(() => setToast(null), showCart ? 3800 : 2600)
+  }, [])
+
+  const handleCompleteAuth = useCallback(
+    (authUser: AppUser) => {
+      setUsers((prev) => {
+        const idx = prev.findIndex((u) => u.email.toLowerCase() === authUser.email.toLowerCase())
+        if (idx >= 0) {
+          const next = [...prev]
+          next[idx] = authUser
+          return next
+        }
+        return [authUser, ...prev]
+      })
+      setCurrentUserId(authUser.id)
+      const c = getCountryByCode(authUser.countryCode)
+      showToast(`Hi ${authUser.username} ${c.flag} — Email OTP verified!`)
+    },
+    [showToast],
+  )
+
+  const handleSignOut = useCallback(() => {
+    setCurrentUserId(null)
+    showToast('Signed out')
+  }, [showToast])
+
+  const handleFundUsdt = useCallback(
+    (network: UsdtNetwork, amountUsdt: number, txHash: string) => {
+      if (!currentUser) return
+      const newDeposit: UsdtDeposit = {
+        id: `dep-${Date.now()}`,
+        userId: currentUser.id,
+        userEmail: currentUser.email,
+        username: currentUser.username,
+        network,
+        amountUsdt,
+        txHash,
+        status: 'credited',
+        createdAt: Date.now(),
+      }
+      setDeposits((prev) => [newDeposit, ...prev])
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === currentUser.id
+            ? { ...u, usdtBalance: Math.round((u.usdtBalance + amountUsdt) * 100) / 100 }
+            : u,
+        ),
+      )
+      showToast(`+${amountUsdt} USDT added to your App Card`)
+    },
+    [currentUser, showToast],
+  )
+
+  const handleUpdateDepositStatus = useCallback(
+    (depositId: string, status: 'credited' | 'rejected') => {
+      setDeposits((prev) =>
+        prev.map((d) => (d.id === depositId ? { ...d, status } : d)),
+      )
+      showToast(`Deposit marked ${status}`)
+    },
+    [showToast],
+  )
+
+  const handleSaveMaskedCard = useCallback(
+    (cardData: Omit<SavedCard, 'id' | 'addedAt'>) => {
+      if (!currentUser) return
+      setUsers((prev) =>
+        prev.map((u) => {
+          if (u.id !== currentUser.id) return u
+          const exists = u.savedCards.some(
+            (c) => c.last4 === cardData.last4 && c.expiry === cardData.expiry,
+          )
+          if (exists) return u
+          const newCard: SavedCard = {
+            ...cardData,
+            id: `card-${Date.now()}`,
+            addedAt: Date.now(),
+          }
+          return { ...u, savedCards: [newCard, ...u.savedCards] }
+        }),
+      )
+    },
+    [currentUser],
+  )
+
+  const handlePayWithUsdt = useCallback(
+    (amountUsd: number): boolean => {
+      if (!currentUser || currentUser.usdtBalance < amountUsd) return false
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === currentUser.id
+            ? { ...u, usdtBalance: Math.max(0, Math.round((u.usdtBalance - amountUsd) * 100) / 100) }
+            : u,
+        ),
+      )
+      return true
+    },
+    [currentUser],
+  )
+
+  const handleUserChatMessage = useCallback(
+    (text: string) => {
+      if (!currentUser) return
+      const msg: ChatMessage = {
+        id: `msg-${Date.now()}`,
+        threadEmail: currentUser.email,
+        sender: 'user',
+        senderName: currentUser.username,
+        text,
+        createdAt: Date.now(),
+      }
+      setChatMessages((prev) => [...prev, msg])
+    },
+    [currentUser],
+  )
+
+  const handleAdminReply = useCallback((threadEmail: string, text: string) => {
+    const msg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      threadEmail,
+      sender: 'admin',
+      senderName: 'Admin',
+      text,
+      createdAt: Date.now(),
+    }
+    setChatMessages((prev) => [...prev, msg])
   }, [])
 
   const scrollToCatalog = useCallback(() => {
@@ -531,6 +751,11 @@ export default function App() {
           onOpenCreateCategory={() => openStudio('categories')}
           theme={theme}
           onToggleTheme={handleToggleTheme}
+          user={currentUser}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenWallet={() => setIsWalletOpen(true)}
+          onOpenChat={() => setIsChatOpen(true)}
+          onOpenAdmin={() => setIsAdminOpen(true)}
         />
 
         <main>
@@ -539,6 +764,7 @@ export default function App() {
               categories={categories}
               products={products}
               activeCategory={activeCategory}
+              country={activeCountry}
               onExplore={scrollToCatalog}
               onOpenUpload={() => openStudio('upload')}
               onQuickAdd={(product, sourceEl) =>
@@ -653,6 +879,7 @@ export default function App() {
                       key={product.id}
                       product={product}
                       categories={categories}
+                      country={activeCountry}
                       index={index}
                       onAddToCart={(p, el) =>
                         handleAddToCart(p, p.colors[0], 1, el)
@@ -673,6 +900,9 @@ export default function App() {
           onSelectCategory={handleSelectCategory}
           onOpenUpload={() => openStudio('upload')}
           onOpenCreateCategory={() => openStudio('categories')}
+          onOpenWallet={() => setIsWalletOpen(true)}
+          onOpenChat={() => setIsChatOpen(true)}
+          onOpenAdmin={() => setIsAdminOpen(true)}
         />
 
         <FloatingCartDock
@@ -680,6 +910,7 @@ export default function App() {
           items={cart}
           totalCount={cartCount}
           subtotal={cartSubtotal}
+          country={activeCountry}
           compareCount={compareIds.length}
           pulseSignal={dockPulse}
           onOpenCart={() => setIsCartOpen(true)}
@@ -695,6 +926,7 @@ export default function App() {
         <ProductModal
           product={selectedProduct}
           categories={categories}
+          country={activeCountry}
           onClose={() => setSelectedProduct(null)}
           onAddToCart={(product, color, qty, sourceEl) =>
             handleAddToCart(product, color, qty, sourceEl)
@@ -722,6 +954,51 @@ export default function App() {
           onUpdateQty={handleUpdateQty}
           onRemoveItem={handleRemoveCartItem}
           onClearCart={handleClearCart}
+          user={currentUser}
+          country={activeCountry}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenWallet={() => {
+            setIsCartOpen(false)
+            setIsWalletOpen(true)
+          }}
+          onSaveMaskedCard={handleSaveMaskedCard}
+          onPayWithUsdt={handlePayWithUsdt}
+        />
+
+        <AuthModal
+          isOpen={isAuthOpen}
+          onClose={() => setIsAuthOpen(false)}
+          users={users}
+          onCompleteAuth={handleCompleteAuth}
+        />
+
+        <WalletModal
+          isOpen={isWalletOpen}
+          onClose={() => setIsWalletOpen(false)}
+          user={currentUser}
+          deposits={deposits}
+          onFundUsdt={handleFundUsdt}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onSignOut={handleSignOut}
+        />
+
+        <ChatModal
+          isOpen={isChatOpen}
+          onClose={() => setIsChatOpen(false)}
+          user={currentUser}
+          messages={chatMessages}
+          onSendMessage={handleUserChatMessage}
+          onOpenAuth={() => setIsAuthOpen(true)}
+        />
+
+        <AdminDrawer
+          isOpen={isAdminOpen}
+          onClose={() => setIsAdminOpen(false)}
+          users={users}
+          deposits={deposits}
+          messages={chatMessages}
+          onAdminReply={handleAdminReply}
+          onUpdateDepositStatus={handleUpdateDepositStatus}
         />
 
         <CompareDrawer
@@ -741,7 +1018,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="fixed left-1/2 top-20 z-[60] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/12 bg-[#0E0F13]/95 px-3.5 py-2 text-[12px] font-medium text-white shadow-xl backdrop-blur-md dark:border-white/18 dark:bg-[#191C24]/95 sm:px-4 sm:text-[12.5px]"
+              className="fixed left-1/2 top-3 z-[60] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/12 bg-[#0E0F13]/95 px-3.5 py-2 text-[12px] font-medium text-white shadow-xl backdrop-blur-md dark:border-white/18 dark:bg-[#191C24]/95 sm:top-4 sm:px-4 sm:text-[12.5px]"
             >
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
               <span className="truncate">{toast.text}</span>
